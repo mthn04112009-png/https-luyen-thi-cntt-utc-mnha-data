@@ -1177,7 +1177,7 @@
     border-radius: 5px; background: #fff6e7; color: #7a4d06; font-size: 13px; line-height: 1.5;
 }
 .exam-page .multi-hint { margin: -12px 0 18px 53px; color: #b45309; font-size: 12px; font-weight: 700; }
-.exam-page .q-image { display: block; max-width: 100%; max-height: 380px; margin: -8px 0 22px 53px; border: 1px solid var(--border); border-radius: 6px; }
+.exam-page .q-image { display: block; width: auto; height: auto; max-width: calc(100% - 53px); max-height: 380px; object-fit: contain; margin: -8px 0 22px 53px; border: 1px solid var(--border); border-radius: 6px; }
 .exam-page .option.multi .option-letter { border-radius: 8px; }
 .exam-page .option.disabled { cursor: not-allowed; opacity: .7; }
 .exam-page .option.disabled:hover { transform: none; border-color: #d8dee7; background: #fff; }
@@ -1202,7 +1202,7 @@
 .exam-page .review-card.review-flash { animation: reviewFlash 1.6s ease; }
 @keyframes reviewFlash { 0%, 60% { box-shadow: 0 0 0 3px rgba(239, 155, 32, .55); } 100% { box-shadow: none; } }
 .exam-page .review-fill { padding: 13px 16px; display: flex; flex-direction: column; gap: 7px; }
-.exam-page .review-image { display: block; max-width: 100%; max-height: 300px; margin: 12px 16px 0; border: 1px solid var(--border); border-radius: 6px; }
+.exam-page .review-image { display: block; width: auto; height: auto; max-width: calc(100% - 32px); max-height: 300px; object-fit: contain; margin: 12px 16px 0; border: 1px solid var(--border); border-radius: 6px; }
 
 /* ===== PHÂN TÍCH AI ===== */
 .exam-page .ai-section { margin-top: 28px; padding: 20px; border: 1px solid #c7d8f0; border-radius: 10px; background: linear-gradient(180deg, #f5f9ff, #fff); }
@@ -1232,6 +1232,7 @@
 @media (max-width: 800px) {
     .exam-page .exam-bar { position: static; }
     .exam-page .fill-note, .exam-page .multi-hint, .exam-page .q-image { margin-left: 0; }
+    .exam-page .q-image { max-width: 100%; }
 }
 
 
@@ -1246,3 +1247,24 @@
 
 /* ★ Từ in trong <b>…</b> của đề/đáp án: chữ đỏ đậm */
 .exam-page .q-hl, .q-hl { color: #dc2626; font-weight: 700; }
+
+/* ★ Chống tràn ngang: ảnh luôn nằm trong khung, tiêu đề dài không dấu cách (vd. Chuong4_Tuong_tranh_va_dong) tự xuống dòng */
+.exam-page .question-card,
+.exam-page .review-card,
+.exam-page .cluster-box { min-width: 0; }
+.exam-page .question-card img,
+.exam-page .review-card img,
+.exam-page .cluster-box img { max-width: 100%; height: auto; }
+.exam-page .cluster-image { width: auto; height: auto; max-width: 100%; object-fit: contain; }
+.exam-page .panel-heading,
+.exam-page .panel-heading span,
+.exam-page .panel-heading small,
+.exam-page .banner-title,
+.exam-page .page-heading h1,
+.exam-page .student-info strong,
+.exam-page .student-info span,
+.exam-page .summary-item p,
+.exam-page .question-title h2,
+.exam-page .review-question-head h4 { overflow-wrap: anywhere; word-break: break-word; }
+.exam-page .chapter-panel { min-width: 0; overflow: hidden; }
+.exam-page .student-info { flex-wrap: wrap; }
