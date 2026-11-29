@@ -37,7 +37,10 @@ block content
     //- Thanh Kiểm tra AI + nút Phân tích (nút chỉ mở khi kiểm tra AI OK và bài đã committed)
     +quizAiPanel()
 
-    a(href="/student/history").inline-block.mt-4.text-blue-600 ← Về lịch sử
+    if isTeacher
+      a(href="/admin/submissions").inline-block.mt-4.text-blue-600 ← Về danh sách bài nộp
+    else
+      a(href="/student/history").inline-block.mt-4.text-blue-600 ← Về lịch sử
 
   //- Cứu các phân tích AI bị cắt dở (parse_failed) để QuizAiPanel vẽ đẹp như bản đủ
   include ../partials/ai-salvage

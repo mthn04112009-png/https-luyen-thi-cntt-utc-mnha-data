@@ -590,7 +590,10 @@ exports.submit = async (req, res) => {
 };
 
 exports.status = async (req, res) => {
-  const sub = await Submission.findOne({ _id: req.params.id, userId: req.user._id, type: 'quiz' }).select('syncStatus analysisCount').lean();
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) return fail(res, 404, 'Không tìm thấy bài nộp.');
+  const statusFilter = { _id: req.params.id, type: 'quiz' };
+  if (req.user.role !== 'admin') statusFilter.userId = req.user._id; // admin được xem trạng thái bài của sinh viên
+  const sub = await Submission.findOne(statusFilter).select('syncStatus analysisCount').lean();
   if (!sub) return fail(res, 404, 'Không tìm thấy bài nộp.');
   res.json({ success: true, status: sub.syncStatus || 'pending', syncStatus: sub.syncStatus || 'pending', analysisCount: sub.analysisCount || 0 });
 };
@@ -673,14 +676,24 @@ async function loadDetail(sub) {
 
 exports.renderStudentDetail = async (req, res, next) => {
   try {
-    const sub = await Submission.findOne({ _id: req.params.id, userId: req.user._id, type: 'quiz' }).lean();
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(404).render('error', { message: 'Không tìm thấy bài nộp.' });
+    // ★ FIX 404: admin/giảng viên mở bài nộp của SINH VIÊN khác (từ Dashboard / danh sách bài nộp)
+    //   → không được lọc theo userId. Sinh viên vẫn chỉ xem được bài của chính mình.
+    const isAdminViewer = req.user.role === 'admin';
+    const filter = { _id: req.params.id, type: 'quiz' };
+    if (!isAdminViewer) filter.userId = req.user._id;
+    const sub = await Submission.findOne(filter).lean();
     if (!sub) return res.status(404).render('error', { message: 'Không tìm thấy bài nộp.' });
     const d = await loadDetail(sub);
+    if (isAdminViewer && d.lesson && !A.adminCanAccess(req.user, d.lesson) && String(sub.userId) !== String(req.user._id)) {
+      return res.status(404).render('error', { message: 'Không tìm thấy bài nộp.' });
+    }
     if (!d.lesson || !d.doc) return res.status(404).render('error', { message: 'Chưa đọc được dữ liệu bài nộp.' });
     const keyIds = d.lesson.analysisAiKeyIds || [];
     const ais = keyIds.length ? await AIKey.find(Object.assign({ _id: { $in: keyIds } }, AI_KEY_USABLE)).lean() : [];
     res.render('student/quiz-submission-detail', {
       submission: sub, lesson: d.lesson, subject: d.subject, doc: d.doc, quizConfig,
+      isAdminView: isAdminViewer,
       formatAiLabel: A.formatAiLabel,
       analysisAiOptions: ais.map((k) => ({ id: String(k._id), label: A.formatAiLabel(k.provider || 'gemini', k.name) })),
     });
