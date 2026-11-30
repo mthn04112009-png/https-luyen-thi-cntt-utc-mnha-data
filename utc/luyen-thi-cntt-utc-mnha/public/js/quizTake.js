@@ -97,7 +97,10 @@
     // ★ <b>…</b> (hoặc <strong>…</strong>) trong ĐỀ/đáp án → chữ ĐỎ đậm cho dễ phân biệt (từ cần chú ý).
     //   Chạy SAU esc() nên an toàn: chỉ riêng cặp thẻ b/strong không thuộc tính được dựng lại thành <span>, mọi thẻ khác vẫn là chữ.
     function etxt(s) {
-        return esc(brk(s)).replace(/&lt;(b|strong)&gt;([\s\S]*?)&lt;\/\1&gt;/gi, '<span class="q-hl">$2</span>');
+        var t = esc(brk(s)).replace(/&lt;(b|strong)&gt;([\s\S]*?)&lt;\/\1&gt;/gi, '<span class="q-hl">$2</span>');
+        // ★ Thẻ định dạng ngắn KHÔNG thuộc tính, có đủ cặp mở/đóng (vd 10<sup>n</sup>, H<sub>2</sub>O) → thẻ thật. Thẻ khác vẫn là chữ (an toàn).
+        for (var k = 0; k < 3; k++) t = t.replace(/&lt;(sub|sup|i|em|u|code)&gt;([\s\S]*?)&lt;\/\1&gt;/gi, function (m, tag, inner) { return "<" + tag.toLowerCase() + ">" + inner + "</" + tag.toLowerCase() + ">"; });
+        return t;
     }
     function typesetMath(root) {
         try {
