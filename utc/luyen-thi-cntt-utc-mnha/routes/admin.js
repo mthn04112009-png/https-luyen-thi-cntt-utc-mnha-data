@@ -2,6 +2,7 @@ const express = require("express");
 const mongoose = require("mongoose");
 
 const lessonController = require("../controllers/lesson.controller");
+const quizShuffleController = require("../controllers/quizShuffle.controller");
 const subjectController = require("../controllers/subject.controller");
 const submissionController = require("../controllers/submission.controller");
 const disputeController = require("../controllers/dispute.controller");
@@ -171,6 +172,8 @@ router.post("/sync-github", requireDefaultAdmin, async (req, res) => {
 // ============================================================
 
 router.get("/lessons", lessonController.getAdminLessons);
+router.get("/quiz-shuffle", quizShuffleController.page);
+router.post("/quiz-shuffle", quizShuffleController.save);
 
 router.get("/lessons/create", lessonController.showCreateLesson);
 // ★ Tìm sinh viên cho "Chỉ hiển thị với" (form Đề tự luận + Đề trắc nghiệm)

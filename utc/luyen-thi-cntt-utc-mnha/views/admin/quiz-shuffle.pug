@@ -1,0 +1,57 @@
+extends ../layout
+
+block content
+    div(class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8")
+        div(class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6")
+            div
+                a(href="/admin/lessons", class="text-sm text-indigo-600 hover:underline") ← Quản lý bài học
+                h1(class="text-2xl font-bold text-gray-900 mt-2") 🔀 Cài đặt xáo trộn
+                p(class="text-gray-500 mt-1") Chọn một môn, sau đó bật cho toàn bộ bài trắc nghiệm hoặc chỉ những bài bạn chọn.
+        if success
+            div(class="mb-5 p-4 rounded-xl bg-green-50 border border-green-200 text-green-800 text-sm")= success
+        if error
+            div(class="mb-5 p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm")= error
+        if !subjects || !subjects.length
+            div(class="bg-white border border-gray-200 rounded-xl p-6 text-gray-600") Chưa có môn học nào trong phạm vi quản lý.
+        else
+            section(class="bg-white border border-gray-200 rounded-xl p-5 mb-5")
+                h2(class="font-semibold text-gray-900 mb-3") 1. Chọn môn học
+                form(method="GET", action="/admin/quiz-shuffle", class="flex flex-col sm:flex-row gap-3")
+                    select(name="subject", class="flex-1 px-3 py-2.5 border border-gray-300 rounded-lg", onchange="this.form.submit()")
+                        each s in subjects
+                            option(value=String(s._id), selected=(subject && String(subject._id) === String(s._id)))= s.name
+                    button(type="submit", class="px-4 py-2.5 rounded-lg bg-gray-900 text-white") Chọn môn
+            if subject
+                form(method="POST", action="/admin/quiz-shuffle", class="bg-white border border-gray-200 rounded-xl p-5")
+                    input(type="hidden", name="subjectId", value=String(subject._id))
+                    h2(class="font-semibold text-gray-900") 2. Phạm vi xáo trộn
+                    p(class="text-sm text-gray-500 mt-1 mb-4")
+                        | Môn:
+                        b= subject.name
+                        |  · #{lessons.length} bài trắc nghiệm
+                    div(class="space-y-3 mb-5")
+                        label(class="flex items-start gap-3 p-4 rounded-xl border border-indigo-200 bg-indigo-50 cursor-pointer")
+                            input(type="radio", name="mode", value="all", checked=allEnabled, class="mt-1")
+                            span
+                                b(class="block text-gray-900") Xáo trộn toàn bộ môn
+                                small(class="text-gray-600") Tự động áp dụng cho tất cả bài trắc nghiệm hiện có và bài trắc nghiệm mới của môn này.
+                        label(class="flex items-start gap-3 p-4 rounded-xl border border-gray-200 cursor-pointer")
+                            input(type="radio", name="mode", value="selected", checked=!allEnabled, class="mt-1")
+                            span
+                                b(class="block text-gray-900") Chỉ xáo trộn bài được chọn
+                                small(class="text-gray-600") Chọn một hoặc nhiều bài bên dưới; các bài không chọn giữ thứ tự ban đầu.
+                    h3(class="font-semibold text-gray-900 mb-2") 3. Chọn bài trắc nghiệm
+                    if lessons.length
+                        div(class="border border-gray-200 rounded-xl divide-y divide-gray-100")
+                            each lesson in lessons
+                                label(class="flex items-center gap-3 p-3 hover:bg-gray-50 cursor-pointer")
+                                    input(type="checkbox", name="lessonIds", value=String(lesson._id), checked=selectedLessonIds.includes(String(lesson._id)))
+                                    span(class="flex-1 min-w-0")
+                                        b(class="block text-gray-800")= lesson.title
+                                        small(class="text-gray-500") #{((lesson.quizCounts && lesson.quizCounts.mcq) || 0) + ((lesson.quizCounts && lesson.quizCounts.tf) || 0) + ((lesson.quizCounts && lesson.quizCounts.fill) || 0)} câu hỏi
+                    else
+                        p(class="text-sm text-gray-500 p-4 border border-dashed border-gray-300 rounded-lg") Môn này chưa có bài trắc nghiệm.
+                    p(class="text-xs text-gray-500 mt-4") Khi bật xáo trộn: Phần 1 đảo câu và thứ tự đáp án; Phần 2 đảo câu và thứ tự các ý a, b, c, d…; Phần 3 đảo câu. Đáp án đúng, điểm và giải thích vẫn được giữ nguyên.
+                    div(class="flex flex-wrap gap-3 mt-5")
+                        button(type="submit", class="px-5 py-2.5 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700") 💾 Lưu cài đặt
+                        a(href="/admin/lessons", class="px-5 py-2.5 rounded-lg border border-gray-300 text-gray-700") Quay lại bài học

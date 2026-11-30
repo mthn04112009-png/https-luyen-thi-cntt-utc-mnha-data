@@ -40,6 +40,12 @@ block content
                         | Danh sách
 
                 if !showDeleted
+                    a(
+                        href="/admin/quiz-shuffle"
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-amber-300 bg-amber-50 text-amber-800 rounded-lg text-sm font-medium hover:bg-amber-100 transition"
+                    )
+                        i(data-lucide="shuffle", class="w-4 h-4")
+                        | Cài xáo trộn
                     //- ★ Hai loại bài: tự luận (form cũ, giữ nguyên) và trắc nghiệm (form mới)
                     a(
                         href="/admin/lessons/create"

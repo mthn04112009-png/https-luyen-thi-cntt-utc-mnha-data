@@ -15,6 +15,9 @@
     var dataEl = document.getElementById("quizData");
     if (!dataEl) return;
     var CFG = JSON.parse(dataEl.textContent);
+    var DRAFT_KEY = "quiz-draft:" + CFG.lessonId;
+    var NO_TIMER = CFG.duration === null || CFG.duration === undefined;
+    var TOTAL_SECONDS = NO_TIMER ? 0 : CFG.duration * 60;
 
     var PART_ORDER = ["mcq", "tf", "fill"];
     var PART_TITLES = { mcq: "Trắc nghiệm nhiều đáp án", tf: "Đúng / Sai", fill: "Điền số liệu / đáp án" };
@@ -36,6 +39,75 @@
             }));
         });
     });
+
+    // Xáo trộn chỉ trên bản dữ liệu gửi cho người làm; ID đáp án/ý vẫn giữ nguyên
+    // nên máy chủ chấm theo đề gốc không bị ảnh hưởng. Thứ tự được lưu trong nháp.
+    function shuffleArray(list) {
+        var a = list.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        if (a.length > 1 && a.every(function (v, i) { return v === list[i]; })) {
+            a.push(a.shift());
+        }
+        return a;
+    }
+    function validSavedOrder(list, ids, getId) {
+        if (!Array.isArray(ids) || ids.length !== list.length) return false;
+        var allowed = new Set(list.map(function (v) { return String(getId(v)); }));
+        return new Set(ids.map(String)).size === list.length && ids.every(function (id) { return allowed.has(String(id)); });
+    }
+    function applySavedOrder(list, ids, getId) {
+        if (validSavedOrder(list, ids, getId)) {
+            var map = {};
+            list.forEach(function (v) { map[String(getId(v))] = v; });
+            return ids.map(function (id) { return map[String(id)]; });
+        }
+        return shuffleArray(list);
+    }
+    var draftForShuffle = loadDraft();
+    var shuffleOrder = draftForShuffle && draftForShuffle.shuffleOrder ? draftForShuffle.shuffleOrder : {};
+    shuffleOrder.questions = shuffleOrder.questions || {};
+    shuffleOrder.options = shuffleOrder.options || {};
+    shuffleOrder.statements = shuffleOrder.statements || {};
+    if (CFG.shuffle && !CFG.readOnly) {
+        var shuffledByPart = {};
+        PART_ORDER.forEach(function (partKey) {
+            var partQuestions = questions.filter(function (q) { return q.part === partKey; });
+            if (!partQuestions.length) return;
+            var hasSavedQuestionOrder = validSavedOrder(partQuestions, shuffleOrder.questions[partKey], function (q) { return q.id; });
+            var orderedQuestions;
+            // Câu hỏi chùm được giữ liền nhau, nhưng các chùm/câu độc lập vẫn được đảo vị trí.
+            if (!hasSavedQuestionOrder) {
+                var units = [], last = null;
+                partQuestions.forEach(function (q) {
+                    if (q.clusterId && last && last[0].clusterId === q.clusterId) last.push(q);
+                    else { last = [q]; units.push(last); }
+                });
+                orderedQuestions = shuffleArray(units).reduce(function (all, unit) {
+                    return all.concat(unit.length > 1 ? shuffleArray(unit) : unit);
+                }, []);
+            } else {
+                orderedQuestions = applySavedOrder(partQuestions, shuffleOrder.questions[partKey], function (q) { return q.id; });
+            }
+            shuffleOrder.questions[partKey] = orderedQuestions.map(function (q) { return q.id; });
+            orderedQuestions.forEach(function (q) {
+                if (partKey === "mcq") {
+                    q.options = Array.isArray(q.options) ? q.options.slice() : [];
+                    q.options = applySavedOrder(q.options, shuffleOrder.options[q.id], function (o) { return o.key; });
+                    shuffleOrder.options[q.id] = q.options.map(function (o) { return o.key; });
+                } else if (partKey === "tf") {
+                    q.statements = Array.isArray(q.statements) ? q.statements.slice() : [];
+                    q.statements = applySavedOrder(q.statements, shuffleOrder.statements[q.id], function (st) { return st.id; });
+                    shuffleOrder.statements[q.id] = q.statements.map(function (st) { return st.id; });
+                }
+            });
+            shuffledByPart[partKey] = orderedQuestions;
+        });
+        questions = PART_ORDER.reduce(function (all, k) { return all.concat(shuffledByPart[k] || []); }, []);
+    }
+
     if (!questions.length) return;
     var indexById = {};
     questions.forEach(function (q, i) { indexById[q.id] = i; });
@@ -48,10 +120,6 @@
     });
 
     // ---------- State ----------
-    var DRAFT_KEY = "quiz-draft:" + CFG.lessonId;
-    // ★ CFG.duration = null → bài KHÔNG ĐẾM GIỜ: không đếm ngược, không bao giờ hết giờ
-    var NO_TIMER = CFG.duration === null || CFG.duration === undefined;
-    var TOTAL_SECONDS = NO_TIMER ? 0 : CFG.duration * 60;
     var state = {
         current: 0,
         answers: {},          // id → mcq: ["A"] | tf: true/false | fill: "text"
@@ -63,7 +131,8 @@
         submitting: false,
         submitted: false,
         submissionId: null,
-        aiPanel: null
+        aiPanel: null,
+        shuffleOrder: shuffleOrder
     };
 
     // ---------- DOM ----------
@@ -173,7 +242,8 @@
         if (state.submitted || CFG.readOnly) return;
         try {
             localStorage.setItem(DRAFT_KEY, JSON.stringify({
-                answers: state.answers, flagged: state.flagged, endAt: state.endAt, dur: CFG.duration, savedAt: Date.now()
+                answers: state.answers, flagged: state.flagged, endAt: state.endAt, dur: CFG.duration,
+                shuffleOrder: state.shuffleOrder, savedAt: Date.now()
             }));
             if (showHint && el.saveHint) {
                 el.saveHint.textContent = "✓ Đã lưu nháp " + new Date().toLocaleTimeString("vi-VN");
@@ -358,7 +428,7 @@
                 return '<label class="option' + (on ? " selected" : "") + (multi ? " multi" : "") + (dis ? " disabled" : "") + '">' +
                     '<input type="' + (multi ? "checkbox" : "radio") + '" name="q-' + esc(q.id) + '" value="' + esc(o.key) + '"' +
                     (on ? " checked" : "") + (dis ? " disabled" : "") + ">" +
-                    '<span class="option-letter">' + esc(o.key || LETTERS[i]) + "</span>" +
+                    '<span class="option-letter">' + esc(CFG.shuffle ? LETTERS[i] : (o.key || LETTERS[i])) + "</span>" +
                     '<span class="option-text">' + etxt(o.text) + "</span></label>";
             }).join("") + "</div>";
         } else if (q.part === "tf") {
@@ -638,7 +708,7 @@
                 var isRight = right.indexOf(o.key) !== -1, isMine = picked.indexOf(o.key) !== -1;
                 var cls = isRight ? " correct-option" : (isMine ? " wrong-option" : "");
                 var tag = isRight ? '<strong class="answer-tag">ĐÁP ÁN ĐÚNG</strong>' : (isMine ? '<strong class="your-answer-tag">BẠN CHỌN</strong>' : "");
-                return '<div class="review-option' + cls + '"><span class="option-letter">' + esc(o.key || LETTERS[oi]) + "</span><span>" + etxt(o.text) + "</span>" + tag + "</div>";
+                return '<div class="review-option' + cls + '"><span class="option-letter">' + esc(CFG.shuffle ? LETTERS[oi] : (o.key || LETTERS[oi])) + "</span><span>" + etxt(o.text) + "</span>" + tag + "</div>";
             }).join("") + "</div>";
         } else if (q.part === "tf") {
             inner = '<div class="review-options">' + (q.statements || []).map(function (st, si) {
@@ -843,7 +913,7 @@
     window.addEventListener("beforeunload", function () { stopAlarm(); pauseListen(); });
 
     // Khôi phục nháp (kể cả giờ còn lại theo endAt, reload không reset đồng hồ)
-    var draft = loadDraft();
+    var draft = draftForShuffle;
     if (draft && !CFG.readOnly) {
         state.answers = draft.answers || {};
         state.flagged = draft.flagged || {};
@@ -864,5 +934,5 @@
     updateAudioBar();
     paintTimer();
     startTimer();
-    if (draft) saveDraft(false);
+    if (draft || (CFG.shuffle && !CFG.readOnly)) saveDraft(false);
 })();

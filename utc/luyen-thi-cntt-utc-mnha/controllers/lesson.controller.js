@@ -19,6 +19,7 @@ const { formatAiLabel } = require("../utils/aiLabel");
 const { paginate, paginateArray } = require("./pagination.controller");
 const { sortNewestFirst } = require("../utils/lessonOrder");
 const lessonDuration = require("../utils/lessonDuration");
+const quizShuffleService = require("../services/quizShuffleService");
 
 /* ============================================================
  * HELPERS
@@ -664,6 +665,15 @@ async function renderQuizLessonPage(req, res, lesson, subject) {
     }
 
     const quizView = toStudentView(json.quiz);
+    // Cấu hình do admin chọn ở /admin/quiz-shuffle; chỉ xáo dữ liệu gửi xuống,
+    // không sửa file đề gốc nên chấm điểm và lịch sử vẫn dùng ID/đáp án chuẩn.
+    try {
+        const shuffleSettings = await quizShuffleService.getSettings();
+        quizView.shuffle = quizShuffleService.isEnabled(shuffleSettings, lesson);
+    } catch (err) {
+        console.warn("[lesson] Không đọc được cấu hình xáo trộn:", err.message);
+        quizView.shuffle = false;
+    }
     if (!Object.keys(quizView.parts).length) {
         return res.status(503).render("error", {
             title: "Chưa mở được bài",
