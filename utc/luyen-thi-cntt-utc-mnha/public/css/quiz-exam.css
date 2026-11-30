@@ -1252,10 +1252,14 @@
 .exam-page .question-card,
 .exam-page .review-card,
 .exam-page .cluster-box { min-width: 0; }
-.exam-page .question-card img,
-.exam-page .review-card img,
-.exam-page .cluster-box img { max-width: 100%; height: auto; }
-.exam-page .cluster-image { width: auto; height: auto; max-width: 100%; object-fit: contain; }
+.exam-page :where(.question-card, .review-card, .cluster-box) img { max-width: 100%; height: auto; box-sizing: border-box; }
+.exam-page .cluster-image { width: auto; height: auto; max-width: 100%; object-fit: contain; box-sizing: border-box; }
+/* ★ Ảnh có margin trái/phải: phải trừ margin vào max-width (quy tắc img chung ở trên không được đè lên) */
+.exam-page .q-image { box-sizing: border-box; max-width: calc(100% - 53px); }
+.exam-page .review-image { box-sizing: border-box; max-width: calc(100% - 32px); }
+@media (max-width: 800px) {
+    .exam-page .q-image { max-width: 100%; }
+}
 .exam-page .panel-heading,
 .exam-page .panel-heading span,
 .exam-page .panel-heading small,
