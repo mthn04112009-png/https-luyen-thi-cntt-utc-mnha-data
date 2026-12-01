@@ -1,0 +1,77 @@
+extends ../layout
+
+block content
+    div(class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8")
+        div(class="mb-6")
+            a(href="/admin/quiz-shuffle", class="text-sm text-indigo-600 hover:underline") ← Tất cả môn
+            h1(class="text-2xl font-bold text-gray-900 mt-2") 🔀 Xáo trộn · #{subject.name}
+            if subject.code
+                p(class="text-sm font-medium text-indigo-600 mt-0.5")= subject.code
+            p(class="text-gray-500 mt-1") Bật xáo trộn cho cả môn hoặc chỉ những bài bạn chọn.
+
+        if success
+            div(class="mb-5 p-4 rounded-xl bg-green-50 border border-green-200 text-green-800 text-sm")= success
+        if error
+            div(class="mb-5 p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm")= error
+
+        //- Trạng thái hiện tại + nút xoá (môn là mục cha, bài là mục con)
+        section(class="bg-white border border-gray-200 rounded-xl p-5 mb-5")
+            h2(class="font-semibold text-gray-900 mb-1") ✓ Đang áp dụng
+            if status === 'none'
+                p(class="text-sm text-gray-500") Môn này chưa được cài xáo trộn.
+            else
+                p(class="text-sm text-gray-500 mb-3") Bấm xoá để bỏ xáo trộn (không xoá môn hay bài).
+                div(class="border border-gray-200 rounded-xl overflow-hidden")
+                    div(class="flex items-center justify-between gap-3 p-3 bg-gray-50")
+                        span(class="min-w-0 flex-1")
+                            b(class="block text-gray-900") 📚 #{subject.name}
+                            small(class="text-gray-500")= allEnabled ? ('Xáo trộn toàn bộ môn · ' + lessons.length + ' bài') : ('Xáo trộn một số bài · ' + shuffledCount + ' bài')
+                        form(method="POST", action="/admin/quiz-shuffle/remove", onsubmit="return confirm('Xoá toàn bộ xáo trộn của môn này (cả cài theo môn lẫn cài riêng từng bài)? Các bài sẽ về thứ tự ban đầu.')")
+                            input(type="hidden", name="kind", value="subject-all")
+                            input(type="hidden", name="id", value=String(subject._id))
+                            input(type="hidden", name="subject", value=String(subject._id))
+                            button(type="submit", class="px-3 py-1.5 rounded-lg border border-red-300 text-red-600 text-sm hover:bg-red-50") 🗑 Xoá xáo trộn của môn
+                    div(class="divide-y divide-gray-100 border-t border-gray-100")
+                        each l in lessons
+                            if l.inherited || l.own
+                                div(class="flex items-center justify-between gap-3 py-2.5 pr-3 pl-8")
+                                    span(class="min-w-0 flex-1")
+                                        b(class="block text-gray-800 font-medium")= l.title
+                                        small(class="text-gray-500")= l.inherited ? 'xáo trộn theo cài đặt của môn' : 'cài riêng cho bài'
+                                    if l.own
+                                        form(method="POST", action="/admin/quiz-shuffle/remove", onsubmit="return confirm('Xoá xáo trộn của bài này?')")
+                                            input(type="hidden", name="kind", value="lesson")
+                                            input(type="hidden", name="id", value=l._id)
+                                            input(type="hidden", name="subject", value=String(subject._id))
+                                            button(type="submit", class="px-3 py-1.5 rounded-lg border border-red-300 text-red-600 text-sm hover:bg-red-50") 🗑 Xoá xáo trộn của bài
+
+        form(method="POST", action="/admin/quiz-shuffle", class="bg-white border border-gray-200 rounded-xl p-5")
+            input(type="hidden", name="subjectId", value=String(subject._id))
+            h2(class="font-semibold text-gray-900") 1. Phạm vi xáo trộn
+            p(class="text-sm text-gray-500 mt-1 mb-4") #{lessons.length} bài trắc nghiệm trong môn này
+            div(class="space-y-3 mb-5")
+                label(class="flex items-start gap-3 p-4 rounded-xl border border-indigo-200 bg-indigo-50 cursor-pointer")
+                    input(type="radio", name="mode", value="all", checked=allEnabled, class="mt-1")
+                    span
+                        b(class="block text-gray-900") Xáo trộn toàn bộ môn
+                        small(class="text-gray-600") Tự động áp dụng cho tất cả bài trắc nghiệm hiện có và bài trắc nghiệm mới của môn này.
+                label(class="flex items-start gap-3 p-4 rounded-xl border border-gray-200 cursor-pointer")
+                    input(type="radio", name="mode", value="selected", checked=!allEnabled, class="mt-1")
+                    span
+                        b(class="block text-gray-900") Chỉ xáo trộn bài được chọn
+                        small(class="text-gray-600") Chọn một hoặc nhiều bài bên dưới; các bài không chọn giữ thứ tự ban đầu.
+            h3(class="font-semibold text-gray-900 mb-2") 2. Chọn bài trắc nghiệm
+            if lessons.length
+                div(class="border border-gray-200 rounded-xl divide-y divide-gray-100")
+                    each l in lessons
+                        label(class="flex items-center gap-3 p-3 hover:bg-gray-50 cursor-pointer")
+                            input(type="checkbox", name="lessonIds", value=l._id, checked=selectedLessonIds.includes(l._id))
+                            span(class="flex-1 min-w-0")
+                                b(class="block text-gray-800")= l.title
+                                small(class="text-gray-500") #{l.questions} câu hỏi
+            else
+                p(class="text-sm text-gray-500 p-4 border border-dashed border-gray-300 rounded-lg") Môn này chưa có bài trắc nghiệm.
+            p(class="text-xs text-gray-500 mt-4") Khi bật xáo trộn: Phần 1 đảo câu và thứ tự đáp án; Phần 2 đảo câu và thứ tự các ý a, b, c, d…; Phần 3 đảo câu. Đáp án đúng, điểm và giải thích vẫn được giữ nguyên.
+            div(class="flex flex-wrap gap-3 mt-5")
+                button(type="submit", class="px-5 py-2.5 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700") 💾 Lưu cài đặt
+                a(href="/admin/quiz-shuffle", class="px-5 py-2.5 rounded-lg border border-gray-300 text-gray-700") Quay lại danh sách môn
