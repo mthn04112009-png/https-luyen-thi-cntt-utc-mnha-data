@@ -15,6 +15,60 @@ block content
             div(class="bg-white border border-gray-200 rounded-xl p-6 text-gray-600") Chưa có môn học nào trong phạm vi quản lý.
         else
             section(class="bg-white border border-gray-200 rounded-xl p-5 mb-5")
+                h2(class="font-semibold text-gray-900 mb-1") ✓ Môn / bài đã cài xáo trộn
+                if applied.length || orphanLessons.length
+                    p(class="text-sm text-gray-500 mb-3") Môn là mục cha, bài là mục con. Bấm xoá để bỏ cài xáo trộn (không xoá môn hay bài).
+                    div(class="space-y-3")
+                        each g in applied
+                            div(class="border border-gray-200 rounded-xl overflow-hidden")
+                                div(class="flex items-center justify-between gap-3 p-3 bg-gray-50")
+                                    span(class="min-w-0 flex-1")
+                                        b(class="block text-gray-900") 📚 #{g.name}
+                                        small(class="text-gray-500")= g.whole ? ('Xáo trộn toàn bộ môn · ' + g.children.length + ' bài') : ('Xáo trộn một số bài · ' + g.children.length + ' bài')
+                                    if g.whole && !g.missing
+                                        form(method="POST", action="/admin/quiz-shuffle/remove", onsubmit="return confirm('Xoá cài xáo trộn của cả môn này? Các bài sẽ về thứ tự ban đầu (trừ bài được cài riêng).')")
+                                            input(type="hidden", name="kind", value="subject")
+                                            input(type="hidden", name="id", value=g.id)
+                                            input(type="hidden", name="subject", value=subject ? String(subject._id) : "")
+                                            button(type="submit", class="px-3 py-1.5 rounded-lg border border-red-300 text-red-600 text-sm hover:bg-red-50") 🗑 Xoá cài của môn
+                                    else if g.whole && g.missing
+                                        form(method="POST", action="/admin/quiz-shuffle/remove")
+                                            input(type="hidden", name="kind", value="subject")
+                                            input(type="hidden", name="id", value=g.id)
+                                            input(type="hidden", name="subject", value=subject ? String(subject._id) : "")
+                                            button(type="submit", class="px-3 py-1.5 rounded-lg border border-red-300 text-red-600 text-sm hover:bg-red-50") 🗑 Xoá cài của môn
+                                if g.children.length
+                                    div(class="divide-y divide-gray-100 border-t border-gray-100")
+                                        each c in g.children
+                                            div(class="flex items-center justify-between gap-3 py-2.5 pr-3 pl-8")
+                                                span(class="min-w-0 flex-1")
+                                                    b(class="block text-gray-800 font-medium")= c.title
+                                                    small(class="text-gray-500")= c.inherited ? 'xáo trộn theo cài đặt của môn' : 'cài riêng cho bài'
+                                                if !c.inherited
+                                                    form(method="POST", action="/admin/quiz-shuffle/remove", onsubmit="return confirm('Xoá cài xáo trộn của bài này?')")
+                                                        input(type="hidden", name="kind", value="lesson")
+                                                        input(type="hidden", name="id", value=c.id)
+                                                        input(type="hidden", name="subject", value=subject ? String(subject._id) : "")
+                                                        button(type="submit", class="px-3 py-1.5 rounded-lg border border-red-300 text-red-600 text-sm hover:bg-red-50") 🗑 Xoá cài của bài
+                        if orphanLessons.length
+                            div(class="border border-gray-200 rounded-xl overflow-hidden")
+                                div(class="p-3 bg-gray-50")
+                                    b(class="block text-gray-900") ❓ Bài không còn tồn tại
+                                    small(class="text-gray-500") Bài đã bị xoá nhưng cài đặt vẫn còn.
+                                div(class="divide-y divide-gray-100 border-t border-gray-100")
+                                    each lid in orphanLessons
+                                        div(class="flex items-center justify-between gap-3 py-2.5 pr-3 pl-8")
+                                            span(class="min-w-0 flex-1")
+                                                b(class="block text-gray-800 font-medium") Bài #{lid}
+                                                small(class="text-gray-500") không tìm thấy
+                                            form(method="POST", action="/admin/quiz-shuffle/remove")
+                                                input(type="hidden", name="kind", value="lesson")
+                                                input(type="hidden", name="id", value=lid)
+                                                input(type="hidden", name="subject", value=subject ? String(subject._id) : "")
+                                                button(type="submit", class="px-3 py-1.5 rounded-lg border border-red-300 text-red-600 text-sm hover:bg-red-50") 🗑 Xoá cài của bài
+                else
+                    p(class="text-sm text-gray-500") Chưa có môn hay bài nào được cài xáo trộn.
+            section(class="bg-white border border-gray-200 rounded-xl p-5 mb-5")
                 h2(class="font-semibold text-gray-900 mb-3") 1. Chọn môn học
                 form(method="GET", action="/admin/quiz-shuffle")
                     select(

@@ -174,6 +174,7 @@ router.post("/sync-github", requireDefaultAdmin, async (req, res) => {
 router.get("/lessons", lessonController.getAdminLessons);
 router.get("/quiz-shuffle", quizShuffleController.page);
 router.post("/quiz-shuffle", quizShuffleController.save);
+router.post("/quiz-shuffle/remove", quizShuffleController.remove);
 
 router.get("/lessons/create", lessonController.showCreateLesson);
 // ★ Tìm sinh viên cho "Chỉ hiển thị với" (form Đề tự luận + Đề trắc nghiệm)

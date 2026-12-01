@@ -61,6 +61,31 @@ async function updateSubject(subjectId, mode, selectedLessonIds, subjectLessonId
   throw new Error('Không thể lưu cấu hình xáo trộn do có thay đổi đồng thời. Vui lòng thử lại.');
 }
 
+// Xoá cài xáo trộn của MỘT môn (kind='subject') hoặc MỘT bài (kind='lesson').
+async function removeEntry(kind, id) {
+  const target = String(id);
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const file = await githubService.readJsonFileWithSha(PATH);
+    const settings = clean(file && file.data);
+    const next = {
+      version: 1,
+      allSubjects: kind === 'subject' ? settings.allSubjects.filter((x) => x !== target) : settings.allSubjects,
+      lessonIds: kind === 'lesson' ? settings.lessonIds.filter((x) => x !== target) : settings.lessonIds,
+      updatedAt: new Date().toISOString(),
+    };
+    try {
+      await githubService.writeJsonFileIfSha(PATH, next, file ? file.sha : null, kind === 'subject' ? 'Xoá cài xáo trộn của môn' : 'Xoá cài xáo trộn của bài');
+      cache = next;
+      cacheAt = Date.now();
+      return clean(next);
+    } catch (err) {
+      if (err && err.code === 'SHA_CONFLICT' && attempt < 3) continue;
+      throw err;
+    }
+  }
+  throw new Error('Không thể xoá cài đặt xáo trộn do có thay đổi đồng thời. Vui lòng thử lại.');
+}
+
 function isEnabled(settings, lesson) {
   if (!lesson) return false;
   const sid = String(lesson.subjectId || lesson.subject || '');
@@ -71,4 +96,4 @@ function isEnabled(settings, lesson) {
 
 function invalidate() { cache = null; cacheAt = 0; }
 
-module.exports = { PATH, getSettings, updateSubject, isEnabled, invalidate };
+module.exports = { PATH, getSettings, updateSubject, removeEntry, isEnabled, invalidate };
