@@ -10,6 +10,7 @@
  *   • HIỆU ỨNG: entrance / exit / emphasis / motion path — appear, fly in/out, fade, wipe, zoom, box, circle, diamond, split, spin,
  *     grow/shrink, pulse… theo ĐÚNG thứ tự click / cùng lúc / sau hiệu ứng trước và độ trễ, độ dài trong file; hiệu ứng theo đoạn văn
  *   • Tự chuyển slide theo thời gian (advTm) — tuỳ chọn
+ * [BỔ SUNG] FONT NHÚNG (p:embeddedFontLst): nạp font trong file (EOT không nén) hoặc lấy đúng họ font từ Google Fonts khi EOT nén MTX (Google Slides) — xem loadEmbeddedFonts.
  * [BỔ SUNG] Biểu đồ (c:chart): cột/thanh (clustered/stacked/percent), đường, vùng, tròn, vành khuyên → vẽ thành SVG nhúng trong slide (vd. slide 42, 59).
  * Chưa hỗ trợ (hiển thị khung trống/gần đúng): biểu đồ dạng radar/scatter/bubble/3D, SmartArt, video/âm thanh nhúng, WordArt, hiệu ứng blinds/checker/strips/wheel/wedge
  * (được thay bằng fade), một số hình hiếm.
@@ -1152,6 +1153,89 @@
         return m;
     }
 
+
+    // ------------------------------------------------------------
+    // [BỔ SUNG] FONT NHÚNG trong file (p:embeddedFontLst) — Google Slides / PowerPoint "nhúng phông chữ"
+    //   • .fntdata là EOT (Embedded OpenType). EOT không nén (hoặc chỉ XOR) → giải thẳng ra TTF rồi nạp bằng FontFace.
+    //   • EOT nén MicroType Express (cờ 0x4, kiểu Google Slides xuất) không giải được trên trình duyệt → tải đúng họ
+    //     phông đó từ Google Fonts (đặt lại tên theo tên trong file, vd. "Fira Sans Medium" → Fira Sans).
+    //   • Không có font nào dùng được → chữ vẫn hiện bằng font dự phòng như trước (không lỗi).
+    //   Player.show() chờ deck.fontsReady (tối đa EMB_FONT_TIMEOUT) rồi mới dựng slide để cỡ chữ / xuống dòng / autofit tính đúng.
+    // ------------------------------------------------------------
+    var EMB_FONT_TIMEOUT = 7000;
+    var embFontDone = {};                    // tên font → Promise (một font chỉ nạp một lần cho cả trang)
+    function fontSig(u8, o) { return (u8[o] << 24 | u8[o + 1] << 16 | u8[o + 2] << 8 | u8[o + 3]) >>> 0; }
+    function isFontData(u8) {
+        if (!u8 || u8.length < 12) return false;
+        var g = fontSig(u8, 0);
+        return g === 0x00010000 || g === 0x4F54544F || g === 0x74727565 || g === 0x774F4646 || g === 0x774F4632 || g === 0x74746366;   // TTF · OTF · 'true' · WOFF · WOFF2 · TTC
+    }
+    /** .fntdata (EOT) hoặc font thô → ArrayBuffer font dùng được, hoặc null (EOT nén MTX / hỏng). */
+    function eotToFont(buf) {
+        var u8 = new Uint8Array(buf);
+        if (isFontData(u8)) return buf;
+        if (u8.length < 82) return null;
+        var dv = new DataView(buf);
+        if (dv.getUint16(34, true) !== 0x504C) return null;        // MagicNumber của EOT
+        var fontSize = dv.getUint32(4, true), flags = dv.getUint32(12, true);
+        if (flags & 0x4) return null;                              // TTEMBED_TTCOMPRESSED (MTX)
+        if (!fontSize || fontSize > u8.length) return null;
+        var data = u8.slice(u8.length - fontSize);                 // dữ liệu font nằm CUỐI tệp
+        if (flags & 0x10000000) for (var i = 0; i < data.length; i++) data[i] ^= 0x50;   // TTEMBED_XORENCRYPTDATA
+        return isFontData(data) ? data.buffer : null;
+    }
+    function googleBase(name) {
+        return String(name).replace(/\s+(Thin|Hairline|ExtraLight|UltraLight|Light|Regular|Medium|SemiBold|DemiBold|ExtraBold|UltraBold|Bold|Black|Heavy)$/i, '').trim() || String(name);
+    }
+    function googleFontFallback(name) {
+        if (typeof fetch === 'undefined' || typeof document === 'undefined') return Promise.resolve(false);
+        var fam = encodeURIComponent(googleBase(name)).replace(/%20/g, '+'), alias = String(name).replace(/['"\\;{}]/g, '');
+        function get(axis) {
+            return fetch('https://fonts.googleapis.com/css2?family=' + fam + axis + '&display=swap', { mode: 'cors' }).then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.text();
+            });
+        }
+        return get(':ital,wght@0,400;0,700;1,400;1,700').catch(function () { return get(''); }).then(function (css) {
+            if (!css || css.indexOf('@font-face') < 0) return false;
+            css = css.replace(/font-family\s*:\s*[^;]+;/g, "font-family:'" + alias + "';");
+            var st = document.createElement('style'); st.setAttribute('data-pptx-font', alias); st.textContent = css; document.head.appendChild(st);
+            if (!document.fonts || !document.fonts.load) return true;
+            var sample = 'AaBbÀàÁáẠạẢảÃãĂăÂâĐđÊêÔôƠơƯư0123';
+            return Promise.all(['400', 'italic 400', '700', 'italic 700'].map(function (w) {
+                return document.fonts.load(w + ' 16px "' + alias + '"', sample).catch(function () { return []; });
+            })).then(function () { return true; });
+        }).catch(function (e) { if (global.console) console.warn('[pptxPlayer] Không tải được font "' + name + '" từ Google Fonts:', e && e.message); return false; });
+    }
+    function loadEmbeddedFonts(Z, pres, prels) {
+        var lst = kid(pres, NS_P, 'embeddedFontLst');
+        if (!lst || typeof FontFace === 'undefined' || typeof document === 'undefined' || !document.fonts) return Promise.resolve();
+        var VARS = [['regular', 'normal', '400'], ['bold', 'normal', '700'], ['italic', 'italic', '400'], ['boldItalic', 'italic', '700']];
+        var jobs = kids(lst, NS_P, 'embeddedFont').map(function (ef) {
+            var face = kid(ef, NS_P, 'font'), name = face && face.getAttribute('typeface');
+            if (!name) return Promise.resolve();
+            if (embFontDone[name]) return embFontDone[name];
+            var ps = VARS.map(function (v) {
+                var n = kid(ef, NS_P, v[0]), rid = n && n.getAttributeNS(NS_R, 'id'), rel = rid && prels[rid];
+                var f = rel && Z.zip.file(rel.target);
+                if (!f) return Promise.resolve(null);
+                return f.async('arraybuffer').then(function (buf) {
+                    var ttf = eotToFont(buf);
+                    if (!ttf) return false;
+                    var ff = new FontFace(name, ttf, { weight: v[2], style: v[1] });
+                    return ff.load().then(function () { document.fonts.add(ff); return true; });
+                }).catch(function (e) { if (global.console) console.warn('[pptxPlayer] Font nhúng "' + name + '" (' + v[0] + ') không đọc được:', e && e.message); return false; });
+            });
+            embFontDone[name] = Promise.all(ps).then(function (ok) {
+                if (ok.some(function (x) { return x === true; })) return;     // đã nạp được từ chính file
+                if (!ok.some(function (x) { return x === false; })) return;   // file không khai báo biến thể nào
+                return googleFontFallback(name);                               // MTX / hỏng → Google Fonts
+            });
+            return embFontDone[name];
+        });
+        return Promise.all(jobs).then(function () { });
+    }
+
     /** Đọc cả file → deck (chưa dựng DOM). */
     function load(buf, JSZip) {
         return JSZip.loadAsync(buf).then(function (zip) {
@@ -1161,6 +1245,7 @@
                 return Z.rels('ppt/presentation.xml').then(function (prels) {
                     var sz = kid(pres, NS_P, 'sldSz');
                     var deck = { zip: Z, width: attrNum(sz, 'cx', 9144000) / EMU, height: attrNum(sz, 'cy', 6858000) / EMU, slides: [], defaultText: kid(pres, NS_P, 'defaultTextStyle'), _themes: {}, _masters: {}, _layouts: {} };
+                    deck.fontsReady = loadEmbeddedFonts(Z, pres, prels).catch(function () { });   // [BỔ SUNG] font nhúng — Player.show() chờ trước khi dựng slide
                     var ids = kids(kid(pres, NS_P, 'sldIdLst'), NS_P, 'sldId');
                     var jobs = ids.map(function (s, i) {
                         var rid = s.getAttributeNS(NS_R, 'id');
@@ -3341,7 +3426,8 @@
         Speech.stop();                                        // đổi slide → ngừng đọc/phát âm thanh đang chạy
         Narrator.stop();
         var slide = deck.slides[index];
-        return renderSlide(deck, slide, this).then(function (rs) {
+        var fontWait = deck.fontsReady ? Promise.race([deck.fontsReady, new Promise(function (res) { setTimeout(res, EMB_FONT_TIMEOUT); })]) : Promise.resolve();   // [BỔ SUNG] chờ font nhúng
+        return fontWait.then(function () { return renderSlide(deck, slide, self); }).then(function (rs) {
             if (token !== self._token) return;
             var prev = self.cur >= 0 ? deck.slides[self.cur] : null;
             var prevRs = prev && prev.rendered ? self._prevEl : null;
