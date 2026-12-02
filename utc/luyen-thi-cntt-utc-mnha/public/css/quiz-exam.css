@@ -260,6 +260,22 @@
     background: #168be0;
 }
 
+.exam-page .tool-btn.restart {
+    border-color: #dc2626;
+    color: #dc2626;
+    background: #fff;
+}
+
+.exam-page .tool-btn.restart:hover {
+    background: #fef2f2;
+}
+
+html[data-theme="dark"] .exam-page .tool-btn.restart {
+    border-color: #ef4444;
+    color: #f87171;
+    background: #141414;
+}
+
 .exam-page .progress-info {
     margin-left: auto;
     display: flex;

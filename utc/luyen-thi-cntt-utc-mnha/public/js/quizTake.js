@@ -128,6 +128,7 @@
         remaining: TOTAL_SECONDS,
         timerId: null,
         timeUp: false,
+        restarting: false,
         submitting: false,
         submitted: false,
         submissionId: null,
@@ -239,7 +240,7 @@
 
     // ---------- Nháp (localStorage, có try/catch) ----------
     function saveDraft(showHint) {
-        if (state.submitted || CFG.readOnly) return;
+        if (state.submitted || CFG.readOnly || state.restarting) return;
         try {
             localStorage.setItem(DRAFT_KEY, JSON.stringify({
                 answers: state.answers, flagged: state.flagged, endAt: state.endAt, dur: CFG.duration,
@@ -892,6 +893,21 @@
     el.submitTop.addEventListener("click", submitExam);
     el.submitMain.addEventListener("click", submitExam);
     el.saveBtn.addEventListener("click", function () { saveDraft(true); });
+    // ↻ Làm lại bài giữa chừng: xoá nháp + giờ kết thúc (khôi phục đủ thời gian) rồi tải lại để làm từ đầu
+    var restartBtn = $("restartBtn");
+    if (restartBtn) {
+        if (CFG.readOnly) restartBtn.disabled = true;
+        restartBtn.addEventListener("click", function () {
+            if (state.submitted || state.submitting || state.restarting || CFG.readOnly) return;
+            if (!confirm("Làm lại bài từ đầu?\n\nCác câu đã chọn sẽ bị xoá và thời gian làm bài được khôi phục lại như ban đầu.")) return;
+            state.restarting = true;          // chặn saveDraft ghi lại nháp cũ
+            if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
+            stopAlarm();
+            pauseListen();
+            clearDraft();
+            location.reload();
+        });
+    }
     $("retryBtn").addEventListener("click", function () {
         // Mỗi lần nộp là một bài nộp mới. Nếu muốn khoá làm lại thì sửa ở server (xem README: "Cho làm lại bài?").
         clearDraft();
