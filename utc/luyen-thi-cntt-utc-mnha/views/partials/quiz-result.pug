@@ -31,6 +31,13 @@ mixin renderQuizResult(doc, formatAiLabel, opts)
     const fmt = function (n) { return n == null || isNaN(Number(n)) ? '' : String(Math.round(Number(n) * 100) / 100).replace('.', ',') }
     const isBlank = function (v) { return v == null || v === '' || (Array.isArray(v) && !v.length) }
     const tfText = function (v) { return (v === true || v === 'true') ? 'Đúng' : (v === false || v === 'false') ? 'Sai' : '(bỏ trống)' }
+    //- Đáp án đã chọn, rút gọn để in trong ô bản đồ câu hỏi (TN: "A"/"A,C"; Đúng/Sai: "ĐSĐS", · = bỏ trống; điền: nội dung; chưa làm: —)
+    const chosenLabel = function (pk, q, byId) {
+      if (pk === 'tf') return (q.statements || []).map(function (st) { const v = (byId[st.id] || {}).studentAnswer; return (v === true || v === 'true') ? 'Đ' : (v === false || v === 'false') ? 'S' : '·' }).join('') || '—'
+      const a = (byId[q.id] || {}).studentAnswer
+      if (isBlank(a)) return '—'
+      return Array.isArray(a) ? a.join(',') : String(a)
+    }
     const itemById = {}
     ;(result.items || []).forEach(function (x) { itemById[x.id] = x })
     const tfById = {}
@@ -60,7 +67,7 @@ mixin renderQuizResult(doc, formatAiLabel, opts)
           if (it.earned != null) earned = it.earned
         }
         meta[q.id] = { no: no, status: status, earned: earned, points: pts }
-        entries.push({ id: q.id, no: no, status: status })
+        entries.push({ id: q.id, no: no, status: status, chosen: chosenLabel(pk, q, itemById) })
       })
     })
     const cnt = { correct: 0, wrong: 0, partial: 0, blank: 0 }
@@ -129,6 +136,13 @@ mixin renderQuizResult(doc, formatAiLabel, opts)
     .qr-exp{margin-top:10px;font-size:.9rem;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 10px}
     .qr-exp.qr-exp-empty{background:#f9fafb;border-color:#e5e7eb;color:#6b7280;font-style:italic}
     .qr-exp-body{margin-top:2px}
+    .qr-grid{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}
+    .qr-cell{flex-direction:column;gap:1px;height:auto;min-height:48px;padding:3px 2px;overflow:hidden;line-height:1.15}
+    .qr-cell-no{font-size:.9rem}
+    .qr-cell-ans{font-size:.7rem;font-weight:600;opacity:.85;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.02em}
+    .qr-totop{position:fixed;right:20px;bottom:24px;z-index:50;width:44px;height:44px;border-radius:50%;border:none;background:#1d4ed8;color:#fff;font-size:1.4rem;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.3);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility .2s}
+    .qr-totop.show{opacity:1;visibility:visible;transform:none}
+    .qr-totop:hover{background:#1e40af}
 
   //- ① Tổng quan
   .qr-card
@@ -151,10 +165,12 @@ mixin renderQuizResult(doc, formatAiLabel, opts)
   if entries.length
     .qr-card
       .qr-title Bản đồ câu hỏi
-      .qr-sub Bấm số câu để nhảy tới phần đáp án và giải thích.
+      .qr-sub Bấm số câu để nhảy tới phần đáp án và giải thích. Chữ nhỏ dưới số câu là đáp án bạn đã chọn (— = chưa làm).
       .qr-grid
         each e in entries
-          a.qr-cell(class='qr-' + e.status, href='#review-' + e.id, title='Câu ' + e.no + ' — ' + ST[e.status].text)= e.no
+          a.qr-cell(class='qr-' + e.status, href='#review-' + e.id, title='Câu ' + e.no + ' — ' + ST[e.status].text + ' · Bạn chọn: ' + e.chosen)
+            span.qr-cell-no= e.no
+            span.qr-cell-ans= e.chosen
       .qr-filter
         button.qr-fbtn.active(type='button', data-filter='all') Tất cả (#{total})
         button.qr-fbtn(type='button', data-filter='wrong') Sai / một phần (#{cnt.wrong + cnt.partial})
@@ -360,6 +376,16 @@ mixin renderQuizResult(doc, formatAiLabel, opts)
           a.addEventListener('click', function () { if (all) all.click(); });
         });
       })();
+
+  //- Nút "Lên đầu trang": chỉ hiện khi đã cuộn xuống
+  button.qr-totop#qrToTop(type='button', title='Lên đầu trang', aria-label='Lên đầu trang') ↑
+  script.
+    (function () {
+      var b = document.getElementById('qrToTop'); if (!b) return;
+      function upd() { b.classList.toggle('show', (window.scrollY || document.documentElement.scrollTop || 0) > 300); }
+      b.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      window.addEventListener('scroll', upd, { passive: true }); upd();
+    })();
 
   //- ④ Nhận xét GV (trang SV/admin có thể tắt bằng opts.hideTeacherComment và tự gọi +renderTeacherComment ở vị trí khác)
   - const tcm = opts.teacherComment || doc.teacherComment
