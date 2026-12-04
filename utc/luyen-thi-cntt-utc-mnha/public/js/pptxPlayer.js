@@ -12,7 +12,8 @@
  *   • Tự chuyển slide theo thời gian (advTm) — tuỳ chọn
  * [BỔ SUNG] FONT NHÚNG (p:embeddedFontLst): nạp font trong file (EOT không nén) hoặc lấy đúng họ font từ Google Fonts khi EOT nén MTX (Google Slides) — xem loadEmbeddedFonts.
  * [BỔ SUNG] Biểu đồ (c:chart): cột/thanh (clustered/stacked/percent), đường, vùng, tròn, vành khuyên → vẽ thành SVG nhúng trong slide (vd. slide 42, 59).
- * Chưa hỗ trợ (hiển thị khung trống/gần đúng): biểu đồ dạng radar/scatter/bubble/3D, SmartArt, video/âm thanh nhúng, WordArt, hiệu ứng blinds/checker/strips/wheel/wedge
+ * [BỔ SUNG] SmartArt: vẽ bản vẽ dựng sẵn của PowerPoint (ppt/diagrams/drawingN.xml) — xem renderSmartArt.
+ * Chưa hỗ trợ (hiển thị khung trống/gần đúng): biểu đồ dạng radar/scatter/bubble/3D, SmartArt không có bản vẽ dựng sẵn, video/âm thanh nhúng, WordArt, hiệu ứng blinds/checker/strips/wheel/wedge
  * (được thay bằng fade), một số hình hiếm.
  *
  * Dùng:  var deck = await PptxPlayer.load(arrayBuffer, JSZip);
@@ -1647,7 +1648,7 @@
             kids(p).forEach(function (c) { if (/^(r|br|fld)$/.test(c.localName)) runs.push(c); });
             runs.forEach(function (r) { if (r.localName !== 'br' && (path(r, 'a:t') || {}).textContent) hasText = true; });
             if (buNode && buNode.localName === 'buChar' && hasText) {
-                bulletText = buNode.getAttribute('char') || '•';
+                bulletText = Array.from(buNode.getAttribute('char') || '•')[0] || '•';     // PowerPoint chỉ vẽ ký tự ĐẦU của buChar (SmartArt ghi char="••"; vẽ cả 2 thì tràn khỏi thụt lề và xuống dòng riêng)
                 var symFont = pp.buFont && pp.buFont.getAttribute('typeface'), symCh = symbolBullet(symFont, bulletText);
                 if (symCh) { bulletText = symCh; symbolFont = true; }
             }
@@ -1688,6 +1689,8 @@
                 bu.style.display = 'inline-block'; bu.style.width = bw ? bw + 'px' : 'auto'; bu.style.textIndent = '0';
                 if (!bw) bu.style.marginRight = '0.4em';
                 var brp = JSON.parse(JSON.stringify({ sz: pp.r.sz, font: null })); brp.fill = pp.buClr || pp.r.fill; brp.b = null;
+                var r0 = runs.filter(function (r) { return r.localName === 'r'; })[0], rp0 = r0 && kid(r0, NS_A, 'rPr');
+                if (rp0 && rp0.getAttribute('sz')) brp.sz = rp0.getAttribute('sz');       // bullet theo cỡ chữ của đoạn chữ đầu (SmartArt đặt sz ở từng run, không ở mức đoạn)
                 runStyle(bu, brp);
                 if (symbolFont) bu.style.fontFamily = '"Segoe UI Symbol", "Noto Sans Symbols2", "Noto Sans Symbols", "DejaVu Sans", Arial, sans-serif';
                 else if (pp.buFont && pp.buFont.getAttribute('typeface') && !/^\+/.test(pp.buFont.getAttribute('typeface'))) bu.style.fontFamily = '"' + pp.buFont.getAttribute('typeface') + '", Arial, sans-serif';
@@ -1992,6 +1995,22 @@
         } else if (prst === 'roundRect' || prst === 'flowChartTerminator' || prst === 'round2SameRect' || prst === 'round1Rect' || prst === 'snipRoundRect') {
             var r = prst === 'flowChartTerminator' ? Math.min(w, h) / 2 : Math.min(w, h) * (adj1 !== null ? adj1 : 16667) / 100000;
             svg.appendChild(svgEl('path', Object.assign({}, common, { d: roundRectPath(w, h, r) })));
+        } else if (prst === 'pieWedge') {
+            // 1/4 hình tròn tâm ở góc dưới-phải (SmartArt "Cycle matrix"): cung từ (0,h) lên (w,0), rồi về tâm (w,h)
+            svg.appendChild(svgEl('path', Object.assign({}, common, { d: 'M0,' + h + ' A' + w + ',' + h + ' 0 0 1 ' + w + ',0 L' + w + ',' + h + ' Z' })));
+        } else if (prst === 'circularArrow') {
+            // Mũi tên vòng (xấp xỉ định nghĩa preset): thân là vành khuyên dày th từ góc adj4 đến adj3 theo chiều kim đồng hồ, đầu mũi tên rộng 2×thh, mũi ở adj3+adj2
+            var cA = function (v, d0) { return (v != null ? v : d0); }, ss = Math.min(w, h);
+            var a5 = Math.max(0, Math.min(25000, cA(adjN.adj5, 12500))), a1 = Math.max(0, Math.min(a5 * 2, cA(adjN.adj1, 12500)));
+            var en = Math.max(1, Math.min(21599999, cA(adjN.adj3, 20457681))) / 60000, st = Math.max(0, Math.min(21599999, cA(adjN.adj4, 10800000))) / 60000, hd = cA(adjN.adj2, 1142319) / 60000;
+            var th = ss * a1 / 100000, thh = ss * a5 / 100000, ccx = w / 2, ccy = h / 2;
+            var rcx = w / 2 - thh, rcy = h / 2 - thh;                       // bán kính đường tim
+            var PT = function (ang, rx, ry) { var r = ang * Math.PI / 180; return (ccx + rx * Math.cos(r)) + ',' + (ccy + ry * Math.sin(r)); };
+            var sweepA = ((en - st) % 360 + 360) % 360, large = sweepA > 180 ? 1 : 0;
+            var dArrow = 'M' + PT(st, rcx + th / 2, rcy + th / 2) + ' A' + (rcx + th / 2) + ',' + (rcy + th / 2) + ' 0 ' + large + ' 1 ' + PT(en, rcx + th / 2, rcy + th / 2) +
+                ' L' + PT(en, rcx + thh, rcy + thh) + ' L' + PT(en + hd, rcx, rcy) + ' L' + PT(en, rcx - thh, rcy - thh) + ' L' + PT(en, rcx - th / 2, rcy - th / 2) +
+                ' A' + (rcx - th / 2) + ',' + (rcy - th / 2) + ' 0 ' + large + ' 0 ' + PT(st, rcx - th / 2, rcy - th / 2) + ' Z';
+            svg.appendChild(svgEl('path', Object.assign({}, common, { d: dArrow })));
         } else {
             var pts = polyPoints(prst, w, h);
             if (pts) svg.appendChild(svgEl('polygon', Object.assign({}, common, { points: pts })));
@@ -2821,6 +2840,64 @@
     };
     // ============================================================ [HẾT PHẦN BỔ SUNG BIỂU ĐỒ]
 
+    // ============================================================ [BỔ SUNG SMARTART]
+    // SmartArt lưu kèm một bản vẽ dựng sẵn do PowerPoint sinh ra: ppt/diagrams/drawingN.xml (dsp:drawing → dsp:sp, toạ độ EMU tính từ góc khung).
+    // Ta KHÔNG chạy lại bố cục SmartArt (layoutN.xml) mà đọc thẳng bản vẽ đó: mỗi dsp:sp đổi thành <p:sp> thường (hình) + một <p:sp> chỉ có chữ đặt đúng
+    // vùng dsp:txXfrm, rồi vẽ bằng renderShape. File không có bản vẽ dựng sẵn (do công cụ khác tạo) → vẫn hiện khung "SmartArt — chưa hỗ trợ".
+    var NS_DSP = 'http://schemas.microsoft.com/office/drawing/2008/diagram';
+    var NS_DGM = 'http://schemas.openxmlformats.org/drawingml/2006/diagram';
+    function smartArtShapes(dsp) {
+        var tree = kid(dsp, NS_DSP, 'spTree'), out = [], ser = new XMLSerializer();
+        function inner(el) { var t = ''; if (el) for (var n = el.firstChild; n; n = n.nextSibling) t += ser.serializeToString(n); return t; }
+        function build(xml) { return parseXml('<p:sp xmlns:p="' + NS_P + '" xmlns:a="' + NS_A + '" xmlns:r="' + NS_R + '">' + xml + '</p:sp>'); }
+        function walk(parent) {
+            kids(parent).forEach(function (n) {
+                if (n.namespaceURI !== NS_DSP) return;
+                if (n.localName === 'grpSp') { walk(n); return; }
+                if (n.localName !== 'sp') return;
+                var spPr = kid(n, NS_DSP, 'spPr'), style = kid(n, NS_DSP, 'style'), tb = kid(n, NS_DSP, 'txBody'), tx = kid(n, NS_DSP, 'txXfrm');
+                var nv = '<p:nvSpPr><p:cNvPr id="0" name=""/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>';
+                if (spPr && kid(spPr, NS_A, 'xfrm')) out.push(build(nv + '<p:spPr>' + inner(spPr) + '</p:spPr>' + (style ? '<p:style>' + inner(style) + '</p:style>' : '')));
+                var hasText = tb && desc(tb, 't').some(function (t) { return t.textContent.trim(); });
+                if (hasText) {
+                    var xf = tx || (spPr && kid(spPr, NS_A, 'xfrm'));
+                    if (!xf) return;
+                    var sx = spPr && kid(spPr, NS_A, 'xfrm'), netRot = ((sx ? +sx.getAttribute('rot') || 0 : 0) + (tx ? +tx.getAttribute('rot') || 0 : 0)) % 21600000;   // chữ xoay = góc hình + góc txXfrm (vd. múi xoay 90° + chữ -90° → thẳng đứng)
+                    var xfXml = xf.localName === 'txXfrm' ? '<a:xfrm' + (netRot ? ' rot="' + netRot + '"' : '') + '>' + inner(xf) + '</a:xfrm>' : ser.serializeToString(xf);
+                    out.push(build(nv + '<p:spPr>' + xfXml + '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></p:spPr>' +
+                        (style ? '<p:style>' + inner(style) + '</p:style>' : '') + '<p:txBody>' + inner(tb) + '</p:txBody>'));
+                }
+            });
+        }
+        walk(tree);
+        return out;
+    }
+    Ctx.prototype.renderSmartArt = function (gd, box, inner, fallback) {
+        var self = this, rels = this.slideRels || {}, ids = desc(gd, 'relIds')[0], dm = ids && rels[ids.getAttributeNS(NS_R, 'dm')];
+        function drawingRel(dataRoot) {      // data.xml nói bản vẽ của nó nằm ở quan hệ nào (dsp:dataModelExt relId); không có thì lấy bản vẽ duy nhất của slide
+            var ext = dataRoot && desc(dataRoot, 'dataModelExt')[0], r = ext && rels[ext.getAttribute('relId')];
+            if (r && /^diagramDrawing$/.test(r.type)) return r;
+            var all = Object.keys(rels).map(function (k) { return rels[k]; }).filter(function (x) { return x.type === 'diagramDrawing'; });
+            return all.length === 1 ? all[0] : null;
+        }
+        var holder = document.createElement('div');
+        holder.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible';
+        inner.appendChild(holder);
+        function giveUp() { if (holder.parentNode) holder.parentNode.removeChild(holder); fallback(); }
+        this.pending.push((dm ? this.deck.zip.xml(dm.target).catch(function () { return null; }) : Promise.resolve(null)).then(function (dataRoot) {
+            var rel = drawingRel(dataRoot);
+            if (!rel) { giveUp(); return null; }
+            return self.deck.zip.xml(rel.target).then(function (dsp) {
+                var shapes = dsp ? smartArtShapes(dsp) : [];
+                if (!shapes.length) { giveUp(); return null; }
+                var n0 = self.pending.length;
+                shapes.forEach(function (sp) { try { self.renderShape(sp, holder, true); } catch (e) { if (window.console) console.warn('[pptx] SmartArt:', e && e.message); } });
+                return Promise.all(self.pending.slice(n0));
+            });
+        }).catch(function (e) { if (window.console) console.warn('[pptx] SmartArt:', e && e.message); giveUp(); }));
+    };
+    // ============================================================ [HẾT PHẦN BỔ SUNG SMARTART]
+
     Ctx.prototype.renderFrame = function (gf, box, inner) {
         var gd = path(gf, 'a:graphic', 'a:graphicData');
         var tbl = gd && kid(gd, NS_A, 'tbl');
@@ -2838,6 +2915,8 @@
         };
         // [BỔ SUNG] biểu đồ → vẽ SVG; không vẽ được thì rơi về khung báo như cũ
         if (/chart/.test(uri)) { this.renderChart(gf, gd, box, inner, showBox); return; }
+        // [BỔ SUNG] SmartArt → vẽ bản vẽ dựng sẵn (ppt/diagrams/drawingN.xml); không có / lỗi thì rơi về khung báo như cũ
+        if (/diagram/.test(uri)) { this.renderSmartArt(gd, box, inner, showBox); return; }
         showBox();
     };
 

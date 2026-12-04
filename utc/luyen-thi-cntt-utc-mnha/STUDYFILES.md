@@ -40,7 +40,8 @@ Tự đọc file .pptx bằng JSZip và dựng lại slide trong trình duyệt 
   Đọc đúng thời lượng; "tự chuyển theo thời gian" có nút ⏱ bật/tắt.
 - **Hiệu ứng**: vào / ra / nhấn mạnh / đường chuyển động — appear, fly in/out, fade, wipe, zoom, box, circle, diamond, split, spin, grow/shrink, pulse…
   theo đúng thứ tự *khi click / cùng lúc / sau hiệu ứng trước*, độ trễ và độ dài trong file; hiệu ứng theo từng đoạn văn. Click/→/Space = bước tiếp, ← = lùi.
-- **Chưa hỗ trợ**: biểu đồ, SmartArt, video/âm thanh nhúng, WordArt (hiện khung báo "chưa hỗ trợ"); blinds/checker/strips/wheel/wedge được thay bằng fade;
+- **SmartArt**: vẽ từ bản vẽ dựng sẵn của PowerPoint (`ppt/diagrams/drawingN.xml`, xem `renderSmartArt`) — danh sách, chu trình, ma trận… hiện đúng hình/chữ; SmartArt do công cụ khác tạo (không có drawingN.xml) vẫn hiện khung "chưa hỗ trợ".
+- **Chưa hỗ trợ**: biểu đồ radar/scatter/bubble/3D, video/âm thanh nhúng, WordArt (hiện khung báo "chưa hỗ trợ"); blinds/checker/strips/wheel/wedge được thay bằng fade;
   font không có sẵn trên máy người xem được thay bằng font gần nhất nên có thể lệch chữ đôi chút.
 - **`.ppt` (PowerPoint 97–2003)**: up và tải xuống được, nhưng trình duyệt không đọc được định dạng này → trang xem hướng dẫn lưu lại thành `.pptx`.
 
@@ -120,5 +121,5 @@ Bản đầy đủ nằm ở đầu `public/js/pptxPlayer.js`; bản rút gọn 
 - **Nút đọc to** trên hình ảnh: `title="tts:{JSON}"` — `{"t":"sheep","r":0.9}`, `"v":"m|f"`, `"lang":"zh"`, `{"seq":[…]}`, `"ph":"ə"` (âm IPA tự tổng hợp), `"label"`.
 - **Âm thanh**: hình có hyperlink tới tệp trực tiếp `.mp3 .wav .ogg .oga .m4a .aac` → phát tại chỗ. **YouTube**: hình có hyperlink YouTube → phát ngay trong slide.
 - Chuyển cảnh / hiệu ứng / tự chuyển slide: làm bằng PowerPoint như bình thường.
-- Chưa hỗ trợ: radar/scatter/bubble/3D, SmartArt, video & âm thanh nhúng trong file, WordArt; `.ppt` chỉ tải xuống.
+- Chưa hỗ trợ: radar/scatter/bubble/3D, SmartArt không có bản vẽ dựng sẵn, video & âm thanh nhúng trong file, WordArt; `.ppt` chỉ tải xuống.
 - Nếu đặt `PPTX_CONVERTER_URL`, form tự đổi PPTX → PDF khi up → mất hiệu ứng / lời giảng / nút phát âm.
