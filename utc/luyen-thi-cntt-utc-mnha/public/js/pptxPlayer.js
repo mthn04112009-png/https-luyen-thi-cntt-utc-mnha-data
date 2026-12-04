@@ -32,6 +32,7 @@
  *      Thứ tự đọc (Narrator): (a) giọng TTS của trình duyệt (speechSynthesis); (b) thiếu giọng ngôn ngữ đó → Google Dịch translate_tts
  *      (<audio> trong iframe no-referrer; tắt bằng opts.googleTts=false hoặc window.PPTX_GOOGLE_TTS=false).
  * 2) NÚT ĐỌC TO / PHÁT ÂM trên slide — đặt vào <p:cNvPr title="tts:{JSON}"> của một HÌNH ẢNH (vd. icon loa)   (xem attachSpeak, Speech)
+ *      {"t":"stepfahthuh riz","mp3":"audio/p_stepfather_is.mp3","lang":"en-US"}   mp3 = tệp NHÚNG trong .pptx (ppt/audio/…; hoặc link https) — phát đúng giọng đã thu sẵn; thiếu tệp/lỗi thì đọc "t" bằng giọng trình duyệt
  *      {"t":"sheep","r":0.9}   {"t":"Hi!","v":"m|f"}   {"t":"你好","lang":"zh"}   {"seq":[{…},{…}]}   {"t":"uh","ph":"ə"} (âm IPA → Web Audio)   {"label":"Nghe thử"}
  * 3) ÂM THANH — ảnh có hyperlink tới tệp trực tiếp https://….(mp3|wav|ogg|oga|m4a|aac) → phát bằng <audio> (xem attachYouTube → Speech.audio).
  * 4) VIDEO — ảnh có hyperlink YouTube (watch?v= / youtu.be / embed / shorts / live, có &t=) hoặc a:videoFile YouTube → phát tại chỗ (iframe) + nút ↗ YouTube.
@@ -1094,6 +1095,23 @@
         });
     };
     var MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', jpe: 'image/jpeg', jfif: 'image/jpeg', gif: 'image/gif', svg: 'image/svg+xml', webp: 'image/webp', bmp: 'image/bmp', avif: 'image/avif', ico: 'image/x-icon' };
+    /** [BỔ SUNG] Âm thanh NHÚNG trong .pptx (tts:{"mp3":"audio/xxx.mp3"}). Tìm theo thứ tự: đúng đường dẫn, ppt/<p>, ppt/audio/<p>, ppt/media/<p>.
+     *  Trả về Promise<blob URL | null> (null = không có tệp / đọc lỗi → nút tự đọc bằng giọng trình duyệt). Link http(s) trả nguyên. */
+    var AUDIO_MIME = { mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', m4a: 'audio/mp4', aac: 'audio/aac' };
+    Zip.prototype.audioUrl = function (name) {
+        var self = this, n = String(name || '').replace(/^\/+/, '');
+        if (/^https?:\/\//i.test(n)) return Promise.resolve(n);
+        var key = 'audio:' + n;
+        if (self.blobs[key]) return self.blobs[key];
+        var f = null, c = [n, 'ppt/' + n, 'ppt/audio/' + n, 'ppt/media/' + n];
+        for (var i = 0; i < c.length && !f; i++) f = self.zip.file(c[i]);
+        if (!f) { self.blobs[key] = Promise.resolve(null); return self.blobs[key]; }
+        var ext = (n.split('.').pop() || '').toLowerCase();
+        self.blobs[key] = f.async('arraybuffer').then(function (buf) {
+            return URL.createObjectURL(new Blob([buf], { type: AUDIO_MIME[ext] || 'audio/mpeg' }));
+        }).catch(function (e) { if (global.console) console.warn('[pptxPlayer] Lỗi đọc âm thanh ' + n, e); return null; });
+        return self.blobs[key];
+    };
     /** .emz / .wmz (EMF/WMF nén gzip): giải nén bằng DecompressionStream nếu trình duyệt có. */
     function gunzipIfNeeded(buf) {
         var u8 = new Uint8Array(buf);
@@ -2390,26 +2408,51 @@
             keep.push(u);
             synth.speak(u);
         }
+        /** [BỔ SUNG] Phát tệp mp3 nhúng (item._src). Lỗi / thiếu tệp → đọc item.t bằng giọng trình duyệt (nếu có) rồi đi tiếp. */
+        function canTts() { return !!synth && typeof window.SpeechSynthesisUtterance !== 'undefined'; }
+        function speakText(item, token, done) {
+            if (!item.t || !canTts()) { done(); return; }
+            utter(item, token, done);
+        }
+        function playUrl(url, item, token, done) {
+            var a = new Audio(url), ended = false;
+            cur.audio = a;
+            function fin(ok) {
+                if (ended) return; ended = true;
+                if (cur.audio === a) cur.audio = null;
+                if (token !== cur.token) return;
+                if (ok) done(); else speakText(item, token, done);
+            }
+            a.onended = function () { fin(true); };
+            a.onerror = function () { fin(false); };
+            var p = a.play(); if (p && p.catch) p.catch(function () { fin(false); });
+        }
         function speak(spec, holder) {
             if (cur.holder === holder && cur.holder) { stop(); return; }   // bấm lại chính nút đang đọc → dừng
             stop();
             var ph1 = phonemeOf(spec);                                   // ★ âm đơn lẻ → tự tổng hợp, KHÔNG nhờ Web Speech (nó đọc thành tên chữ cái)
             if (ph1 && playPhoneme(ph1, holder)) return;
-            if (!synth || typeof window.SpeechSynthesisUtterance === 'undefined') {
+            var items = spec.seq && spec.seq.length ? spec.seq : [spec], token = cur.token, i = 0;
+            var hasSrc = items.some(function (x) { return !!x._src; });
+            if (!hasSrc && !canTts()) {
                 if (holder) holder.title = 'Trình duyệt này không hỗ trợ đọc to (Web Speech). Hãy dùng Chrome / Edge / Safari.';
                 if (global.console) console.warn('[pptxPlayer] Trình duyệt không hỗ trợ speechSynthesis');
                 return;
             }
-            var items = spec.seq && spec.seq.length ? spec.seq : [spec], token = cur.token, i = 0;
             cur.holder = holder; mark(holder, true);
             function next() {
                 if (token !== cur.token) return;
                 if (i >= items.length) { mark(holder, false); cur.holder = null; return; }
-                utter(items[i++], token, next);
+                var it = items[i++];
+                if (it._src) it._src.then(function (url) {
+                    if (token !== cur.token) return;
+                    if (url) playUrl(url, it, token, next); else speakText(it, token, next);
+                });
+                else speakText(it, token, next);
             }
             // một số trình duyệt (Chrome) cần nhịp nhỏ sau cancel() mới đọc được; getVoices() có thể rỗng lần đầu
             var go = function () { next(); };
-            if (!voiceList().length && synth.addEventListener) {
+            if (!hasSrc && !voiceList().length && synth.addEventListener) {
                 var fired = false, t = function () { if (fired) return; fired = true; go(); };
                 try { synth.addEventListener('voiceschanged', t, { once: true }); } catch (e) { /* bỏ qua */ }
                 setTimeout(t, 250);
@@ -2446,6 +2489,10 @@
         if (!ttl || ttl.indexOf('tts:') !== 0) return false;
         var spec;
         try { spec = JSON.parse(ttl.slice(4)); } catch (e) { if (global.console) console.warn('[pptxPlayer] tts: JSON lỗi', ttl); return false; }
+        var zip = this.deck && this.deck.zip;                          // [BỔ SUNG] {"t":"…","mp3":"audio/xxx.mp3"} → phát tệp nhúng trong .pptx; thiếu tệp thì đọc "t" bằng giọng trình duyệt
+        (spec.seq && spec.seq.length ? spec.seq : [spec]).forEach(function (it) {
+            if (it && typeof it.mp3 === 'string' && it.mp3 && zip) it._src = zip.audioUrl(it.mp3);
+        });
         var label = spec.label || (spec.seq ? 'Nghe cả hội thoại' : 'Nghe: ' + (spec.t || ''));
         makeButton(holder, label, function () { Speech.speak(spec, holder); });
         return true;
