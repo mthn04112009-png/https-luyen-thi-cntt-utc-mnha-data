@@ -3533,7 +3533,9 @@
                     a = el.animate(kfs, Object.assign({}, opts, { composite: 'add', direction: e.extra.rot || e.extra.scale ? 'normal' : 'normal' }));
                 } else if (e.cls === 'path' && e.extra.path) {
                     var pts = parseMotionPath(e.extra.path, W, H);
-                    if (pts.length > 1) a = el.animate(pts.map(function (p) { return { transform: 'translate(' + fmtPx(p[0]) + ',' + fmtPx(p[1]) + ')' }; }), Object.assign({}, opts, { easing: 'linear', composite: 'add' }));
+                    // [SỬA 2026-12-05] Đường đi (origin="layout") là toạ độ TUYỆT ĐỐI so với vị trí gốc của shape, giống _applyEnd (đặt translate(điểm cuối)).
+                    //   Trước đây dùng composite 'add' → cộng chồng lên translate của lần di chuyển TRƯỚC (el.style.transform) nên shape đi 2 lần trở lên bị văng lệch giữa chừng. 'replace' = khớp trạng thái cuối.
+                    if (pts.length > 1) a = el.animate(pts.map(function (p) { return { transform: 'translate(' + fmtPx(p[0]) + ',' + fmtPx(p[1]) + ')' }; }), Object.assign({}, opts, { easing: 'linear', composite: 'replace' }));
                 }
                 if (a) { self.live.push(a); pending++; a.onfinish = function () { pending--; }; }
             });
