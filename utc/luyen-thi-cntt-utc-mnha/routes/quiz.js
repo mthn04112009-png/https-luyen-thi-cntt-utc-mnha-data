@@ -95,6 +95,8 @@ router.get ('/admin/ielts/new',                requireAuth, requireRole('admin')
 router.post('/admin/ielts/audio/begin',        requireAuth, requireRole('admin'), ieltsCtrl.audioBegin);
 router.post('/admin/ielts/audio/enc-key',      requireAuth, requireRole('admin'), ieltsCtrl.audioEncKey);
 router.post('/admin/ielts/audio/frame',        requireAuth, requireRole('admin'), ieltsCtrl.rawFrameBody, ieltsCtrl.rawBodyErrorHandler, ieltsCtrl.audioFrame);
+router.post('/admin/ielts/audio/direct-init',  requireAuth, requireRole('admin'), ieltsCtrl.audioDirectInit);
+router.post('/admin/ielts/audio/direct-done',  requireAuth, requireRole('admin'), ieltsCtrl.audioDirectDone);
 router.post('/api/ielts-audio/keys',           requireAuth, requireApproved, ieltsCtrl.audioViewerKeys);
 router.post('/admin/ielts-submissions/:id/score', requireAuth, requireRole('admin'), ieltsCtrl.saveScores);
 router.post('/admin/quiz',                requireAuth, requireRole('admin'), ctrl.create);

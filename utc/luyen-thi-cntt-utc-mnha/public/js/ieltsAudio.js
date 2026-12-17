@@ -79,6 +79,30 @@
     }
 
     // ================= TẢI LÊN =================
+    /** Khung đã mã hoá → PUT thẳng GitHub (token tạm). Trả { url }. */
+    function putDirect(base, meta, frame) {
+        meta.size = frame.length;
+        return jsonFetch(base + '/direct-init', { json: meta }).then(function (init) {
+            return new Promise(function (ok, no) {
+                var r = new FileReader();
+                r.onload = function () { ok(String(r.result).split(',')[1] || ''); };
+                r.onerror = function () { no(new Error('Không đọc được khung audio')); };
+                r.readAsDataURL(new Blob([frame]));
+            }).then(function (content) {
+                var gh = init.gh;
+                var url = 'https://api.github.com/repos/' + encodeURIComponent(gh.owner) + '/' + encodeURIComponent(gh.repo) + '/contents/' + init.path.split('/').map(encodeURIComponent).join('/');
+                return fetch(url, {
+                    method: 'PUT', headers: { Authorization: 'Bearer ' + gh.token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: '[Quiz audio enc] ' + init.path, content: content, branch: gh.branch })
+                });
+            }).then(function (res) {
+                if (!res.ok) throw new Error('GitHub từ chối (HTTP ' + res.status + ')');
+                return jsonFetch(base + '/direct-done', { json: { ticket: init.ticket } });
+            });
+        });
+    }
+
+    var directOff = false;      // chưa bật / không dùng được → khỏi thử lại trong phiên này
     function upload(file, opts) {
         opts = opts || {};
         var base = opts.base || '/admin/ielts/audio';
@@ -120,9 +144,18 @@
                                 });
                             }).then(function (frame) {
                                 progress(5 + Math.round(90 * done / total), 'Đang tải khung ' + (i + 1) + '/' + total + ' lên…');
-                                return retry(function () {
-                                    return jsonFetch(base + '/frame?id=' + encodeURIComponent(id) + '&index=' + i + '&total=' + total, { raw: frame });
-                                }, 2).then(function (r) { frames[i] = r.url; done++; });
+                                function viaServer() {
+                                    return retry(function () {
+                                        return jsonFetch(base + '/frame?id=' + encodeURIComponent(id) + '&index=' + i + '&total=' + total, { raw: frame });
+                                    }, 2);
+                                }
+                                var send = directOff ? viaServer() : putDirect(base, { id: id, index: i, total: total }, frame).catch(function (e) {
+                                    if (e && (e.status === 422 || e.status === 429)) throw e;      // lỗi của file / hạn mức → dừng
+                                    if (!e || e.status === 503 || e.status === 404) directOff = true;
+                                    if (root.console) console.warn('[ieltsAudio] không up thẳng được → up qua máy chủ:', e && e.message);
+                                    return viaServer();
+                                });
+                                return send.then(function (r) { frames[i] = r.url; done++; });
                             });
                         });
                     }, Promise.resolve());

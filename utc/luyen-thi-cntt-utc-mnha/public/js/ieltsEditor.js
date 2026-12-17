@@ -401,6 +401,32 @@
             .then(function () { saving = false; me.disabled = false; me.textContent = old; });
     };
 
+    // ---------- dán lệnh từ AI ----------
+    (function () {
+        var P = window.IeltsPrompts, sel = $('ieAiSkill'); if (!P || !sel) return;
+        function showPrompt() { $('iePrompt').value = P.get(sel.value); }
+        sel.onchange = showPrompt; showPrompt();
+        $('ieCopyPrompt').onclick = function () {
+            var t = $('iePrompt'); t.select();
+            (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { alert('Đã sao chép prompt.'); }, function () { try { document.execCommand('copy'); alert('Đã sao chép prompt.'); } catch (e) { alert('Hãy tự copy ô prompt.'); } });
+        };
+        $('ieImport').onclick = function () {
+            var r; try { r = P.parse($('iePaste').value); } catch (e) { showErr([e.message]); return; }
+            var added = 0, replaced = 0;
+            norm(r.sections).forEach(function (s) {
+                if (s.maxScore == null || s.maxScore === '') s.maxScore = '10';
+                if (!s.title) s.title = SKILLS[s.skill].toUpperCase();
+                s.instructionsHtml = s.instructionsHtml || '';
+                var at = $('ieReplace').checked ? S.sections.findIndex(function (x) { return x.skill === s.skill; }) : -1;
+                if (at >= 0) { S.sections[at] = s; replaced++; } else { S.sections.push(s); added++; }
+                s.title = String(s.title).replace(/^[A-H]\s*[.)]\s*/, ''); s.title = String.fromCharCode(65 + (at >= 0 ? at : S.sections.length - 1)) + '. ' + s.title;
+            });
+            dirty = true; $('iePaste').value = ''; rerender();
+            showErr([]); var o = $('ieOk'); o.hidden = false;
+            o.textContent = '✓ Đã ' + (added ? 'thêm ' + added : '') + (added && replaced ? ' và ' : '') + (replaced ? 'thay ' + replaced : '') + ' kỹ năng.' + (r.warnings.length ? ' Lưu ý: ' + r.warnings.join(' • ') : '') + ' Hãy kiểm tra đáp án và tải audio cho từng Part Listening.';
+        };
+    })();
+
     // ---------- khởi động ----------
     document.querySelectorAll('[data-addskill]').forEach(function (b) { b.onclick = function () { S.sections.push(newSection(b.getAttribute('data-addskill'))); rerender(); }; });
     $('btnSample').onclick = function () {

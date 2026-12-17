@@ -72,6 +72,25 @@ block content
             small Writing do AI chấm theo prompt của bài tự luận. Speaking hiện đang bảo trì với sinh viên (câu hỏi vẫn lưu được).
 
         section(class="qf-card")
+            h2 Dán lệnh từ AI (Listening / Reading / Writing)
+            p(class="ie-hint") Chọn kỹ năng → bấm "Sao chép prompt" → dán vào ChatGPT / Gemini kèm nội dung đề (text hoặc ảnh) → dán kết quả JSON bên dưới → "Thêm vào đề". Có thể dán lần lượt từng kỹ năng. Speaking đang bảo trì nên chưa có prompt.
+            div(class="ie-row")
+                label Kỹ năng
+                    select(id="ieAiSkill")
+                        option(value="listening") A. Listening
+                        option(value="reading") B. Reading
+                        option(value="writing") C. Writing
+                button(type="button", id="ieCopyPrompt", class="qf-btn") 📋 Sao chép prompt
+            textarea(id="iePrompt", rows="8", readonly, class="ie-bulk")
+            label(for="iePaste", style="font-weight:700;display:block;margin-top:10px") Kết quả JSON từ AI
+            textarea(id="iePaste", rows="8", class="ie-bulk", placeholder='{"skill":"listening","title":"A. LISTENING","parts":[…]}')
+            div(class="ie-row")
+                button(type="button", id="ieImport", class="qf-btn primary") ➕ Thêm vào đề
+                label(style="flex-direction:row;align-items:center;gap:6px;font-weight:600")
+                    input(type="checkbox", id="ieReplace")
+                    span Thay kỹ năng cùng loại đã có (thay vì thêm mới)
+
+        section(class="qf-card")
             h2 Ai được xem
             +audienceField({ label: ' ' })
 
@@ -89,4 +108,5 @@ block content
     script(id="ieData", type="application/json")!= safeJson
     script(src="/js/ieltsFraction.js")
     script(src="/js/ieltsAudio.js")
+    script(src="/js/ieltsPrompts.js")
     script(src="/js/ieltsEditor.js")

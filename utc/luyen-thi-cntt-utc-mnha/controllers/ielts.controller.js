@@ -25,6 +25,8 @@ const userKeyService = require('../services/userKeyService');
 const ielts = require('../services/ieltsService');
 const audioCrypto = require('../services/quizAudioCryptoService');
 const notificationService = require('../services/notificationService');
+const direct = require('../services/directImageService');
+const ticketSeal = require('../services/imageModerationService');
 const F = require('../public/js/ieltsFraction');
 
 const AUDIO_DIR = 'cache/audio';
@@ -148,6 +150,53 @@ exports.audioFrame = async (req, res) => {
         res.set('Cache-Control', 'no-store');
         return res.json({ success: true, url: rawUrl(path), path });
     } catch (e) { return jsonError(res, 'ieltsAudio.frame', e); }
+};
+
+// ---------- up THẲNG: trình duyệt PUT khung đã mã hoá lên GitHub bằng token tạm (GitHub App) ----------
+const framePath = (id, index) => `${AUDIO_DIR}/${id}/${String(index).padStart(3, '0')}.enc`;
+const MAX_FRAME_BLOB = audioCrypto.FRAME_PLAIN_BYTES + audioCrypto.HEAD;   // HEAD đã gồm authTag
+
+exports.audioDirectInit = async (req, res) => {
+    try {
+        if (!(await direct.isAvailable())) return fail(res, 503, 'Chưa bật up thẳng.', { code: 'DIRECT_OFF' });
+        if (!audioCrypto.isConfigured()) return fail(res, 503, 'Máy chủ chưa cấu hình ENCRYPTION_MASTER_KEY.');
+        const b = req.body || {};
+        const id = String(b.id || ''), index = Number(b.index), total = Number(b.total), size = Number(b.size);
+        if (!ID_RE.test(id)) return fail(res, 400, 'Mã audio không hợp lệ.');
+        if (!Number.isInteger(index) || !Number.isInteger(total) || total < 1 || total > audioCrypto.MAX_FRAMES || index < 0 || index >= total) return fail(res, 400, 'index/total không hợp lệ.');
+        if (!Number.isInteger(size) || size <= audioCrypto.HEAD || size > MAX_FRAME_BLOB) return fail(res, 413, 'Kích thước khung audio không hợp lệ.');
+        if (rateLimited(userIdOf(req))) return fail(res, 429, 'Bạn tải audio quá nhiều lần. Vui lòng thử lại sau ít phút.');
+        const repo = await direct.activeRepo();
+        const path = framePath(id, index);
+        const tok = await require('../services/githubAppToken').mintForRepo(repo.owner, repo.repo);
+        const ticket = ticketSeal.sealJson({ s: 'aud', u: userIdOf(req), id, i: index, n: total, b: size, o: repo.owner, r: repo.repo, br: repo.branch, exp: Date.now() + 30 * 60 * 1000 });
+        res.set('Cache-Control', 'no-store');
+        return res.json({ success: true, ticket, path, gh: { owner: repo.owner, repo: repo.repo, branch: repo.branch, token: tok.token } });
+    } catch (e) { return jsonError(res, 'ieltsAudio.directInit', e); }
+};
+
+/** Đọc lại khung vừa commit, giải mã thử. Sai → xoá. */
+exports.audioDirectDone = async (req, res) => {
+    try {
+        const t = ticketSeal.openJson((req.body || {}).ticket);
+        if (!t || t.s !== 'aud' || t.u !== userIdOf(req)) return fail(res, 400, 'Phiên tải audio không hợp lệ hoặc đã hết hạn.', { code: 'BAD_TICKET' });
+        const path = framePath(t.id, t.i);
+        try { githubService.pool && githubService.pool.invalidateTree && githubService.pool.invalidateTree(); } catch (_) { /* không quan trọng */ }
+        let buf = null;
+        for (let k = 0; k < 3 && !buf; k++) {
+            try { buf = await (githubService.readBinaryFileLarge || githubService.readBinaryFile)(path); } catch (_) { buf = null; }
+            if (!buf) await new Promise((ok) => setTimeout(ok, 500 * (k + 1)));
+        }
+        if (!Buffer.isBuffer(buf) || !buf.length) return fail(res, 400, 'Không thấy khung audio trên GitHub.', { code: 'NOT_ON_GITHUB' });
+        let d = null;
+        try { d = audioCrypto.decryptFrame(buf); } catch (_) { d = null; }
+        if (!d || buf.length !== t.b || d.index !== t.i || d.total !== t.n || (t.i === 0 && !audioCrypto.sniffAudio(d.plain))) {
+            try { await githubService.deleteFile(path, '[Quiz audio enc] xoá khung không hợp lệ'); } catch (e) { console.warn('[ieltsAudio] không xoá được khung lỗi:', path, e.message || e); }
+            return fail(res, 422, 'Khung audio không hợp lệ (đã xoá).', { code: 'BAD_FRAME' });
+        }
+        res.set('Cache-Control', 'no-store');
+        return res.json({ success: true, path, url: `https://raw.githubusercontent.com/${t.o}/${t.r}/${t.br}/${path}` });
+    } catch (e) { return jsonError(res, 'ieltsAudio.directDone', e); }
 };
 
 exports.audioViewerKeys = (req, res) => {

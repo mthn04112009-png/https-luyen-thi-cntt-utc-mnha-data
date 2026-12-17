@@ -281,4 +281,4 @@ async function done({ kind, userId, ticket }) {
     };
 }
 
-module.exports = { KINDS, isAvailable, init, verify, done, signParams, verdictFromResource, _resetForTest: () => { _used.clear(); _hits.clear(); } };
+module.exports = { KINDS, activeRepo, isAvailable, init, verify, done, signParams, verdictFromResource, _resetForTest: () => { _used.clear(); _hits.clear(); } };

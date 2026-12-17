@@ -27,3 +27,6 @@ Tạo bài: **Quản lý bài học → "Tạo bài IELTS"** (`/admin/ielts/new`
 
 ## Kiểm thử
 `NODE_PATH=<node_modules có sanitize-html, pug> node test/ielts.js` → 22 kiểm tra (phân số, dựng đề mẫu, chấm, mã hoá audio, giải mã bằng Web Crypto…).
+
+## Prompt chuyển đề bằng AI → dán thẳng vào web
+`public/js/ieltsPrompts.js`: `IeltsPrompts.get('listening'|'reading'|'writing')` trả prompt; `IeltsPrompts.parse(text)` đọc JSON AI trả về (chịu ```json, chữ thừa, dấu “ ”). Trình soạn có thẻ "Dán lệnh từ AI": chọn kỹ năng → sao chép prompt → dán kết quả → "Thêm vào đề" (hoặc "Thay kỹ năng cùng loại"). AI không có đáp án thì để rỗng (không đoán), người soạn tự điền. Speaking bảo trì nên chưa có prompt. Sửa định dạng đề thì sửa prompt cho khớp (và bản sao ở `tu-luyen/frontend/legacy/ieltsPrompts.js`).
