@@ -3,6 +3,7 @@ const express = require('express');
 const router = express.Router();
 const ctrl = require('../controllers/quiz.controller');
 const quizImage = require('../controllers/quizImageUpload.controller');
+const ieltsCtrl = require('../controllers/ielts.controller');
 const directImage = require('../controllers/directImage.controller');
 const { requireAuth } = require('../middleware/auth');
 const requireApproved = require('../middleware/requireApproved');
@@ -89,6 +90,13 @@ router.get ('/admin/quiz/upload-image/direct-config', requireAuth, requireRole('
 router.post('/admin/quiz/upload-image/direct-init',   requireAuth, requireRole('admin'), directImage.quiz.init);
 router.post('/admin/quiz/upload-image/direct-verify', requireAuth, requireRole('admin'), directImage.quiz.verify);
 router.post('/admin/quiz/upload-image/direct-done',   requireAuth, requireRole('admin'), directImage.quiz.done);
+// --- IELTS: form soạn, audio mã hoá theo khung, chấm tay Writing/Speaking (tạo/sửa/nộp dùng lại /admin/quiz và /api/quiz) ---
+router.get ('/admin/ielts/new',                requireAuth, requireRole('admin'), ieltsCtrl.newForm);
+router.post('/admin/ielts/audio/begin',        requireAuth, requireRole('admin'), ieltsCtrl.audioBegin);
+router.post('/admin/ielts/audio/enc-key',      requireAuth, requireRole('admin'), ieltsCtrl.audioEncKey);
+router.post('/admin/ielts/audio/frame',        requireAuth, requireRole('admin'), ieltsCtrl.rawFrameBody, ieltsCtrl.rawBodyErrorHandler, ieltsCtrl.audioFrame);
+router.post('/api/ielts-audio/keys',           requireAuth, requireApproved, ieltsCtrl.audioViewerKeys);
+router.post('/admin/ielts-submissions/:id/score', requireAuth, requireRole('admin'), ieltsCtrl.saveScores);
 router.post('/admin/quiz',                requireAuth, requireRole('admin'), ctrl.create);
 router.post('/admin/quiz/:lessonId',      requireAuth, requireRole('admin'), ctrl.update);
 

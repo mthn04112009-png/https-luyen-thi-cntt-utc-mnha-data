@@ -1,0 +1,61 @@
+extends ../layout
+include ../partials/quiz-result
+
+//- Giảng viên chấm / sửa điểm Writing của bài IELTS (điểm AI là gợi ý, giảng viên sửa được).
+//- Điểm nhập dạng số (6.788), phân số (7/8) hoặc hỗn số (1 1/2) — tối đa bằng điểm của câu.
+block content
+    - var items = ((doc.result && doc.result.items) || []).filter(function (i) { return i.manual })
+    - var ai = doc.writingAi || {}
+    - var aiErr = doc.writingAiErrors || {}
+    - var manual = doc.manual || {}
+    - var tc = submission.teacherComment || doc.teacherComment || null
+    link(rel="stylesheet", href="/css/essay-lesson.css")
+    link(rel="stylesheet", href="/css/ielts.css")
+    div(class="lesson-page")
+        a(href="/quiz-submissions/" + submission._id, class="ie-back") ← Xem bài nộp
+        div(class="lesson-header")
+            div(class="ie-logo-head")
+                img(src="/images/ielts-logo.png", alt="IELTS")
+                div(class="ie-titles")
+                    h1 Chấm bài IELTS: #{lesson.title}
+                    p Điểm hiện tại: #{doc.result ? doc.result.score : submission.score}/#{doc.result ? doc.result.maxScore : submission.maxScore}
+        +renderTeacherComment(tc)
+        if !items.length
+            div(class="ie-note paused") Bài này không có phần cần chấm tay.
+        each it in items
+            div(class="panel", style="margin-bottom:16px")
+                div(class="panel-head")
+                    h3 Writing — câu #{it.id}
+                    span Tối đa #{it.points} điểm
+                div(class="panel-body")
+                    div(style="white-space:pre-wrap;max-height:300px;overflow:auto;border:1px solid #e3e3e3;border-radius:8px;padding:12px;background:#fafafa")= (it.studentAnswer == null ? '(không làm)' : it.studentAnswer)
+                    if ai[it.id]
+                        div(class="ie-ai-box") 🤖 AI chấm #{ai[it.id].score}/#{ai[it.id].max}#{ai[it.id].aiLabel ? ' • ' + ai[it.id].aiLabel : ''}
+                            | 
+                            | #{ai[it.id].feedback}
+                    else if aiErr[it.id]
+                        div(class="ie-pend") ⚠️ AI chưa chấm được: #{aiErr[it.id]}
+                    div(style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap")
+                        label(for="sc-" + it.id, style="font-weight:800") Điểm giảng viên:
+                        input(class="ie-input", id="sc-" + it.id, data-score=it.id, value=(manual[it.id] || ''), placeholder="vd 7/8 hoặc 6.788", style="width:170px")
+                        span(style="color:#6f6f6f;font-size:13px") / #{it.points}  (để trống = chưa chấm)
+        div(style="margin:16px 0")
+            label(for="ieComment", style="font-weight:800;display:block;margin-bottom:6px") Nhận xét (không bắt buộc)
+            textarea(id="ieComment", class="writing-input", style="min-height:110px")
+        div(class="actions")
+            button(type="button", id="ieSave", class="btn-submit") 💾 Lưu điểm & nhận xét
+        div(id="ieMsg", class="lock-msg")
+        script.
+            (function () {
+                var SUB = !{JSON.stringify(String(submission._id))};
+                document.getElementById('ieSave').onclick = function () {
+                    var scores = {};
+                    document.querySelectorAll('[data-score]').forEach(function (i) { scores[i.getAttribute('data-score')] = i.value.trim(); });
+                    var msg = document.getElementById('ieMsg'), b = this; b.disabled = true;
+                    fetch('/admin/ielts-submissions/' + SUB + '/score', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                        body: JSON.stringify({ scores: scores, comment: document.getElementById('ieComment').value }) })
+                        .then(function (r) { return r.json().then(function (d) { if (!r.ok || !d.success) throw new Error(d.message || 'Lỗi lưu điểm'); return d; }); })
+                        .then(function () { msg.className = 'lock-msg show'; msg.textContent = '✓ Đã lưu. Đang tải lại…'; setTimeout(function () { location.href = '/quiz-submissions/' + SUB; }, 700); })
+                        .catch(function (e) { b.disabled = false; msg.className = 'lock-msg show timeup'; msg.textContent = '❌ ' + e.message; });
+                };
+            })();

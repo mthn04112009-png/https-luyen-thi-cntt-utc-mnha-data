@@ -20,6 +20,7 @@ const { paginate, paginateArray } = require("./pagination.controller");
 const { sortNewestFirst } = require("../utils/lessonOrder");
 const lessonDuration = require("../utils/lessonDuration");
 const quizShuffleService = require("../services/quizShuffleService");
+const ieltsSvc = require("../services/ieltsService");
 
 /* ============================================================
  * HELPERS
@@ -661,6 +662,27 @@ async function renderQuizLessonPage(req, res, lesson, subject) {
             user,
             statusCode: 503,
             stack: null,
+        });
+    }
+
+    if (ieltsSvc.isKind(json.quiz)) {
+        const lastIelts = await Submission.findOne({
+            userId: user._id, lessonId: lesson._id, type: "quiz",
+        }).sort({ submittedAt: -1 }).select("_id score maxScore correctCount totalCount submittedAt syncStatus").lean();
+        return res.render("student/ielts-lesson", {
+            title: json.title || lesson.title,
+            user,
+            subject,
+            lesson: {
+                _id: lesson._id,
+                title: json.title || lesson.title,
+                contentHtml: sanitizeExplanationHtml(json.contentHtml || ""),
+                duration: lessonDuration.fromStored(lesson.duration),
+                type: "quiz",
+            },
+            quiz: ieltsSvc.toStudentView(json.quiz),
+            lastSubmission: lastIelts,
+            isAdminView: user.role === "admin",
         });
     }
 

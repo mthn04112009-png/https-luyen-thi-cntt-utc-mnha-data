@@ -1,0 +1,92 @@
+extends ../layout
+include ../partials/audience-field
+
+//- Admin: TẠO / SỬA BÀI IELTS. Controller (ielts.controller.js) truyền: mode, lesson, subjectId, subjects, quiz (dạng DỄ SỬA), cfg, audienceState, submissionCount
+block content
+    - var isEdit = (mode === 'edit')
+    - var qUntimed = !!(lesson && lesson.duration === null)
+    - var payload = { cfg: cfg, quiz: quiz, title: (lesson && lesson.title) || '', duration: (lesson && lesson.duration !== undefined && lesson.duration !== null) ? lesson.duration : 60, untimed: qUntimed, contentHtml: '' }
+    - var safeJson = JSON.stringify(payload).replace(/</g, '\\u003c')
+    link(rel="stylesheet", href="/css/quiz-form.css")
+    link(rel="stylesheet", href="/css/ielts-form.css")
+    div(class="qf")
+        div(class="qf-top")
+            a(href="/admin/lessons", class="qf-back") ← Danh sách bài học
+            div(style="display:flex;align-items:center;gap:14px")
+                img(src="/images/ielts-logo.png", alt="IELTS", style="height:44px")
+                h1(style="margin:0")= isEdit ? 'Sửa bài IELTS' : 'Tạo bài IELTS'
+            p Thêm lần lượt các kỹ năng (Listening / Reading / Writing / Speaking) → trong mỗi kỹ năng thêm Part / Passage → thêm từng DẠNG BÀI (số câu không giới hạn). Điểm nhập được dạng thập phân (6.788) hoặc phân số (7/8) để không bị lệch số.
+        if isEdit && submissionCount
+            div(class="qf-alert warn") ⚠️ Đã có #{submissionCount} bài nộp — các bài đó giữ nguyên đề cũ (đã lưu snapshot).
+        div(id="ieErrors", class="qf-alert err", hidden)
+        div(id="ieOk", class="qf-alert ok", hidden)
+
+        section(class="qf-card")
+            h2 1. Thông tin chung
+            div(class="qf-grid")
+                div(class="qf-field")
+                    label(for="fSubject") Môn học
+                    select(id="fSubject", disabled=isEdit, data-subject-picker)
+                        option(value="") — Chọn môn —
+                        each s in (subjects || [])
+                            option(value=s._id, selected=(String(s._id) === String(subjectId)))= s.name
+                div(class="qf-field")
+                    label(for="fTitle") Tiêu đề bài
+                    input(id="fTitle", type="text", maxlength="200", placeholder="PRE-IELTS — Đề cương 1")
+                if !isEdit
+                    div(class="qf-field")
+                        label(for="fSlug") Slug (tuỳ chọn)
+                        input(id="fSlug", type="text", maxlength="120", placeholder="để trống = tự sinh")
+                div(class="qf-field")
+                    label(for="fMax") Thang điểm cả bài
+                    input(id="fMax", type="text", inputmode="decimal", autocomplete="off", placeholder="10 hoặc 7/8")
+                    small(id="fMaxHint") Điểm cả bài = tổng điểm các kỹ năng quy về thang này (tính bằng phân số chính xác).
+                div(class="qf-field")
+                    label ⏱ Thời gian làm bài
+                    div(style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:6px")
+                        label(style="display:inline-flex;align-items:center;gap:6px;cursor:pointer")
+                            input(type="radio", name="fTimerMode", value="timed", checked=!qUntimed)
+                            span Đếm giờ
+                        label(style="display:inline-flex;align-items:center;gap:6px;cursor:pointer")
+                            input(type="radio", name="fTimerMode", value="untimed", checked=qUntimed)
+                            span Không đếm giờ
+                    input(id="fDuration", type="number", min="1", max="600", step="1", disabled=qUntimed)
+                    small Thời gian chung cho cả bài. Ở phần Writing đồng hồ tạm dừng cho tới khi kết nối được AI.
+            div(class="qf-field")
+                label(for="fDesc") Mô tả / hướng dẫn chung (tuỳ chọn, HTML ngắn)
+                textarea(id="fDesc", rows="2")
+            div(class="qf-field")
+                label Nạp nhanh
+                div
+                    button(type="button", id="btnSample", class="qf-btn") 📄 Nạp đề mẫu: Đề cương 1 (PRE-IELTS)
+
+        section(class="qf-card")
+            h2 2. Các kỹ năng (làm theo đúng thứ tự bên dưới)
+            div(id="ieSections")
+            div(class="ie-addbar")
+                span Thêm kỹ năng:
+                button(type="button", class="qf-btn", data-addskill="listening") ＋ Listening
+                button(type="button", class="qf-btn", data-addskill="reading") ＋ Reading
+                button(type="button", class="qf-btn", data-addskill="writing") ＋ Writing
+                button(type="button", class="qf-btn", data-addskill="speaking") ＋ Speaking
+            small Writing do AI chấm theo prompt của bài tự luận. Speaking hiện đang bảo trì với sinh viên (câu hỏi vẫn lưu được).
+
+        section(class="qf-card")
+            h2 Ai được xem
+            +audienceField({ label: ' ' })
+
+        div(class="qf-save")
+            span(id="ieSummary", class="qf-msg") Chưa có kỹ năng nào
+            button(type="button", id="btnSave", class="qf-btn primary big")= isEdit ? '💾 Lưu thay đổi' : '💾 Tạo bài IELTS'
+
+    script(id="auState", type="application/json")!= JSON.stringify(audienceState || { visibility: 'public', allowedUsers: [], maxUsers: 300 }).replace(/</g, '\\u003c')
+    script(src="/js/audiencePicker.js")
+    script.
+        (function () {
+            var st = JSON.parse(document.getElementById('auState').textContent);
+            window.__quizAudience = window.AudiencePicker ? window.AudiencePicker.init({ state: st, searchUrl: '/admin/lessons/users', onError: function (m) { alert(m); } }) : null;
+        })();
+    script(id="ieData", type="application/json")!= safeJson
+    script(src="/js/ieltsFraction.js")
+    script(src="/js/ieltsAudio.js")
+    script(src="/js/ieltsEditor.js")

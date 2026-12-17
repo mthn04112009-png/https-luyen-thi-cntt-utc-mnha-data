@@ -27,6 +27,9 @@ const notificationService = require('../services/notificationService');
 const aiService = require('../services/aiService');
 const quizConfig = require('../config/quizConfig');
 const { normalizeAudioUrl } = require('../services/quizAudioService');
+const ielts = require('../services/ieltsService');          // ★ IELTS: quiz.kind === 'ielts'
+const ieltsCtrl = require('./ielts.controller');
+const ieltsWritingAi = require('../services/ieltsWritingAi');
 
 // ============================================================
 // ADAPTERS
@@ -50,7 +53,7 @@ const A = {
   },
   serializePart: (part, questions, note, clusters) => quizParser.serializePart(questions, part, note, clusters),
 
-  grade: (quiz, answers) => quizGrader.grade(quiz, answers),
+  grade: (quiz, answers) => (ielts.isKind(quiz) ? ielts.grade(quiz, answers, {}) : quizGrader.grade(quiz, answers)),
 
   cleanHtml: (html) => sanitizeService.sanitizeExplanationHtml(html),
 
@@ -167,6 +170,11 @@ const AI_KEY_USABLE = { active: { $ne: false }, isActive: { $ne: false }, isRevo
 // Dựng đề từ text
 // ============================================================
 function buildQuiz(body) {
+  // ★ IELTS: cây kỹ năng → part → dạng bài → câu (services/ieltsService)
+  if (body && body.kind === 'ielts') {
+    const r = ielts.build(body);
+    return r.errors ? { errors: r.errors } : { quiz: r.quiz, counts: r.counts };
+  }
   const errors = [];
   const maxScore = toNum(body.maxScore, NaN);
   if (!(maxScore > 0)) errors.push({ msg: 'Thang điểm tối đa phải là số lớn hơn 0 (VD 10 hoặc 2.5).' });
@@ -231,6 +239,7 @@ function buildQuiz(body) {
 // Dữ liệu gửi xuống sinh viên
 // ============================================================
 function toStudentView(quiz) {
+  if (ielts.isKind(quiz)) return ielts.toStudentView(quiz);
   const out = { maxScore: quiz.maxScore, parts: {} };
   const audio = normalizeAudioUrl(quiz.audioUrl);
   if (audio.url) out.audioUrl = audio.url;
@@ -267,6 +276,7 @@ function toStudentView(quiz) {
 }
 
 function sanitizeAnswers(quiz, raw) {
+  if (ielts.isKind(quiz)) return ielts.sanitizeAnswers(quiz, raw);
   const src = raw && typeof raw === 'object' ? raw : {};
   const out = {};
   for (const k of PARTS) {
@@ -294,6 +304,7 @@ function sanitizeAnswers(quiz, raw) {
 }
 
 function withExplanations(result, quiz) {
+  if (ielts.isKind(quiz)) return result;          // IELTS: explanationHtml đã nằm trong từng item (đã sanitize khi dựng đề)
   const expl = {};
   for (const k of PARTS) {
     ((quiz.parts[k] || {}).questions || []).forEach((q) => {
@@ -335,6 +346,7 @@ exports.editForm = async (req, res, next) => {
     if (!lesson || !A.adminCanAccess(req.user, lesson)) return res.status(404).render('error', { message: 'Không tìm thấy bài trắc nghiệm.' });
     const file = await A.ghRead(lesson.githubFile);
     if (!file) return res.status(404).render('error', { message: 'Không đọc được đề trên GitHub.' });
+    if (ielts.isKind(file.data && file.data.quiz)) return ieltsCtrl.editForm(req, res, next, { lesson, data: file.data, sha: file.sha });
 
     // ★ Đưa giải thích / nội dung chùm đã lưu về dạng DỄ SỬA (&lt;code&gt; → <code>, i&lt;n → i<n):
     //   tránh hiện nguyên "&lt;code&gt;…" trong ô nhập và tránh bị escape chồng sau mỗi lần Lưu.
@@ -554,12 +566,23 @@ exports.submit = async (req, res) => {
     const file = await A.ghRead(lesson.githubFile);
     if (!file || !file.data.quiz) return fail(res, 500, 'Không đọc được đề.');
     const quiz = file.data.quiz;
-    step = 'chấm bài';
     const answers = sanitizeAnswers(quiz, req.body && req.body.answers);
 
-    const result = A.grade(quiz, answers);
     step = 'tạo đường dẫn bài nộp';
-    const subject = await Subject.findById(lesson.subjectId).select('slug').lean();
+    const subject = await Subject.findById(lesson.subjectId).select('slug name promptId').lean();
+    // ★ IELTS: phần Writing chấm bằng AI theo prompt của bài tự luận; câu AI chưa chấm được → chờ giáo viên
+    let ieltsExtra = null;
+    if (ielts.isKind(quiz)) {
+      step = 'AI chấm Writing';
+      const w = await ieltsWritingAi.gradeWriting({
+        lesson, subject, quiz, answers, user: req.user,
+        model: String((req.body && req.body.model) || '').slice(0, 80) || null,
+        aiKeyId: String((req.body && req.body.aiKeyId) || '').trim() || null,
+      });
+      ieltsExtra = w;
+    }
+    step = 'chấm bài';
+    const result = ieltsExtra ? ielts.grade(quiz, answers, ieltsExtra.manual) : A.grade(quiz, answers);
     const now = new Date();
     // ★ Tên file NGẪU NHIÊN, không trùng file nào trên GitHub
     const path = await githubService.uniqueJsonPath(`submissions/${subject.slug}/${lesson.slug}`, { timestamp: true });
@@ -579,10 +602,12 @@ exports.submit = async (req, res) => {
       answers, quizSnapshot: quiz, result, gradedAt: now.toISOString(), gradedBy: 'auto',
       teacherComment: null, teacherCommentHistory: [], aiAnalyses: [],
     };
+    if (ieltsExtra) { json.manual = ieltsExtra.manual; json.writingAi = ieltsExtra.writingAi; json.writingAiErrors = ieltsExtra.errors; json.gradedBy = Object.keys(ieltsExtra.manual).length ? 'ai' : 'auto'; }
     step = 'ghi bài nộp lên GitHub';
     const syncStatus = await A.pushSubmission(path, json, sub._id);
 
-    res.json({ success: true, submissionId: String(sub._id), status: syncStatus, syncStatus, result: withExplanations(result, quiz) });
+    res.json({ success: true, submissionId: String(sub._id), status: syncStatus, syncStatus, result: withExplanations(result, quiz),
+      writingAi: ieltsExtra ? ieltsExtra.writingAi : undefined, writingAiErrors: ieltsExtra ? ieltsExtra.errors : undefined });
   } catch (e) {
     console.error('[quiz.submit] LỖI Ở BƯỚC: ' + step + ' | user=' + (req.user && req.user._id) + ' role=' + (req.user && req.user.role) + ' userKey=' + (req.user && req.user.userKey) + ' lesson=' + req.params.lessonId, e);
     fail(res, 500, 'Lỗi máy chủ khi chấm bài (bước: ' + step + ').', { step, detail: String((e && e.message) || e).slice(0, 200) });
@@ -618,6 +643,7 @@ exports.analyze = async (req, res) => {
 
     const lesson = await Lesson.findById(sub.lessonId).lean();
     if (!lesson) return fail(res, 404, 'Bài học không còn tồn tại.');
+    if (lesson.quizCounts && lesson.quizCounts.total) return fail(res, 400, 'Bài IELTS chưa hỗ trợ phân tích AI — giảng viên chấm Writing/Speaking.');
 
     const aiKeyId = req.body && req.body.aiKeyId ? String(req.body.aiKeyId) : '';
     if (!aiKeyId) return fail(res, 400, 'Hãy chọn AI và bấm “Kiểm tra AI” trước khi phân tích.');
@@ -691,7 +717,8 @@ exports.renderStudentDetail = async (req, res, next) => {
     if (!d.lesson || !d.doc) return res.status(404).render('error', { message: 'Chưa đọc được dữ liệu bài nộp.' });
     const keyIds = d.lesson.analysisAiKeyIds || [];
     const ais = keyIds.length ? await AIKey.find(Object.assign({ _id: { $in: keyIds } }, AI_KEY_USABLE)).lean() : [];
-    res.render('student/quiz-submission-detail', {
+    const detailView = ielts.isKind(d.doc.quizSnapshot) ? 'student/ielts-submission-detail' : 'student/quiz-submission-detail';
+    res.render(detailView, {
       submission: sub, lesson: d.lesson, subject: d.subject, doc: d.doc, quizConfig,
       isAdminView: isAdminViewer,
       formatAiLabel: A.formatAiLabel,
@@ -706,7 +733,8 @@ exports.reviewPage = async (req, res, next) => {
     if (!sub) return res.status(404).render('error', { message: 'Không tìm thấy bài nộp.' });
     const d = await loadDetail(sub);
     if (!d.lesson || !A.adminCanAccess(req.user, d.lesson)) return res.status(404).render('error', { message: 'Không tìm thấy bài nộp.' });
-    res.render('admin/quiz_submission_review', {
+    const reviewView = ielts.isKind(d.doc && d.doc.quizSnapshot) ? 'admin/ielts_submission_review' : 'admin/quiz_submission_review';
+    res.render(reviewView, {
       submission: sub, lesson: d.lesson, subject: d.subject, doc: d.doc, formatAiLabel: A.formatAiLabel,
     });
   } catch (e) { next(e); }

@@ -1,0 +1,99 @@
+extends ../layout
+
+//- Trang LÀM BÀI IELTS (student) — dùng CSS của bài tự luận (/css/essay-lesson.css) + logo IELTS.
+//- Controller truyền: lesson {_id,title,duration|null,contentHtml}, quiz = ieltsService.toStudentView(), isAdminView, lastSubmission
+
+block content
+    - var qz = quiz || {}
+    - var secs = qz.sections || []
+    - var untimed = lesson.duration === null
+    - var duration = untimed ? null : (lesson.duration || 20)
+    - var payload = { lessonId: String(lesson._id), userId: (typeof user !== 'undefined' && user) ? String(user._id || user.id || '') : '', title: lesson.title, duration: duration, quiz: qz, readOnly: isAdminView === true }
+    - var safeJson = JSON.stringify(payload).replace(/</g, '\\u003c')
+    - var totalQ = 0
+    each s in secs
+        each p in (s.parts || [])
+            each g in p.groups
+                - totalQ += g.questions.length
+
+    link(rel="stylesheet", href="/css/essay-lesson.css")
+    link(rel="stylesheet", href="/css/ielts.css")
+
+    div(class="lesson-page")
+        a(href="/practice", class="ie-back") ← Quay lại luyện tập
+
+        div(class="lesson-header")
+            div(class="ie-logo-head")
+                img(src="/images/ielts-logo.png", alt="IELTS")
+                div(class="ie-titles")
+                    h1= lesson.title
+                    p Bài thi IELTS • #{secs.length} kỹ năng • #{totalQ} mục
+        if lastSubmission
+            div(class="ie-note paused") Bạn đã nộp bài này #{new Date(lastSubmission.submittedAt).toLocaleString('vi-VN')} — điểm #{lastSubmission.score}/#{lastSubmission.maxScore}.
+                a(href="/quiz-submissions/" + lastSubmission._id, style="margin-left:8px;color:#a61c2f") Xem lại →
+
+        div(class="ie-start", id="ieStart")
+            img(src="/images/ielts-logo.png", alt="IELTS")
+            h2= lesson.title
+            div(class="ie-facts")
+                div
+                    strong= secs.length
+                    span kỹ năng
+                div
+                    strong= totalQ
+                    span mục / câu
+                div
+                    if untimed
+                        strong ∞
+                        span không giới hạn
+                    else
+                        strong= duration
+                        span phút
+            ul(class="ie-rules")
+                li Làm lần lượt theo thứ tự các phần: A, B, C… (bấm tab để chuyển phần).
+                li Phần nghe: mỗi Part có audio riêng — chỉ nghe tuần tự, không tua.
+                li Phần Writing: AI chấm như bài tự luận. Đồng hồ TẠM DỪNG khi bạn ở phần Writing cho tới khi kết nối được AI; sang phần Nghe / Đọc thì đồng hồ chạy lại.
+                li Phần Speaking đang bảo trì, chưa tính vào bài.
+                li Không tải lại trang khi đang làm bài (bài nháp được lưu tạm trên máy).
+            if isAdminView
+                div(class="ie-note paused") Chế độ xem của giảng viên — không nộp được.
+            button(type="button", id="ieStartBtn", class="btn-submit", style="max-width:320px") ▶ BẮT ĐẦU LÀM BÀI
+
+        div(class="ie-main", id="ieMain")
+            div(class="ie-bar")
+                div(class="ie-tabs", id="ieTabs")
+                div(class="ie-statusbar")
+                    span(class="ai-status-pill", id="ieAiPill") 🤖 Chưa kiểm tra AI
+                    span(class="timer", id="ieTimer") --:--
+            div(class="ie-ai", id="ieAi")
+                b 🔑 AI Key:
+                select(id="ieAiKey")
+                    option(value="") — Mặc định hệ thống —
+                button(type="button", id="ieAiCheck", class="btn-check") 🔄 Kiểm tra AI
+                span(id="ieAiMsg", style="font-size:12.5px;color:#6f6f6f")
+            div(class="ie-note paused", id="ieTimerNote", style="display:none")
+            div(class="lock-msg", id="ieLock")
+            div(class="ie-ptabs", id="iePtabs")
+            div(class="ie-palette", id="iePalette")
+            div(class="lesson-layout", id="ieLayout")
+                div(class="panel")
+                    div(class="panel-head")
+                        h3(id="ieLeftTitle") Đề / Audio
+                    div(class="panel-body", id="ieLeft")
+                div(class="panel")
+                    div(class="panel-head")
+                        h3(id="ieRightTitle") Câu hỏi
+                        span(id="ieProgress")
+                    div(class="panel-body", id="ieRight")
+            div(class="actions")
+                button(type="button", id="ieSubmit", class="btn-submit") 🚀 Nộp bài
+            div(class="result-box", id="ieResult")
+                div(class="result-head")
+                    h3 Kết quả IELTS
+                div(class="result-body", id="ieResultBody")
+
+        script(id="ieCfg", type="application/json")!= safeJson
+        script(src="/js/ieltsFraction.js")
+        script(src="/js/ieltsAudio.js")
+        script(src="/js/ieltsResult.js")
+        script(src="/js/ieltsTake.js")

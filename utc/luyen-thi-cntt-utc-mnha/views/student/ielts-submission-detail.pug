@@ -1,0 +1,32 @@
+extends ../layout
+include ../partials/quiz-result
+
+//- Chi tiết bài IELTS đã nộp. Controller truyền: submission, lesson, subject, doc, isAdminView
+block content
+    - var payload = { result: doc.result || {}, writingAi: doc.writingAi || {}, writingAiErrors: doc.writingAiErrors || {} }
+    - var safeJson = JSON.stringify(payload).replace(/</g, '\\u003c')
+    - var _tc = submission.teacherComment || doc.teacherComment || null
+    link(rel="stylesheet", href="/css/essay-lesson.css")
+    link(rel="stylesheet", href="/css/ielts.css")
+    div(class="lesson-page")
+        a(href="/practice", class="ie-back") ← Quay lại luyện tập
+        div(class="lesson-header")
+            div(class="ie-logo-head")
+                img(src="/images/ielts-logo.png", alt="IELTS")
+                div(class="ie-titles")
+                    h1= lesson.title
+                    p #{subject ? subject.name + ' • ' : ''}Nộp lúc #{new Date(submission.submittedAt).toLocaleString('vi-VN')}
+        if isAdminView
+            div(class="ie-note paused")
+                | 👩‍🏫 Dành cho giảng viên:
+                a(href="/admin/quiz-submissions/" + submission._id + "/review", style="margin-left:8px;color:#a61c2f;font-weight:800") 📝 Chấm Writing / nhận xét
+        +renderTeacherComment(_tc)
+        div(class="result-box show", style="display:block")
+            div(class="result-head")
+                h3 Kết quả IELTS
+            div(class="result-body", id="ieResultBody")
+        script(id="ieData", type="application/json")!= safeJson
+        script(src="/js/ieltsFraction.js")
+        script(src="/js/ieltsResult.js")
+        script.
+            IeltsResult.render(document.getElementById('ieResultBody'), JSON.parse(document.getElementById('ieData').textContent));

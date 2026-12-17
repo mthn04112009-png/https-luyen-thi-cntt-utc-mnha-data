@@ -1,0 +1,91 @@
+/* IELTS — bổ sung cho essay-lesson.css (cùng tông đỏ burgundy của bài tự luận) */
+.ie-logo-head{display:flex;align-items:center;gap:18px}
+.ie-logo-head img{height:46px;width:auto;flex:none}
+.ie-logo-head .ie-titles{min-width:0}
+.ie-back{display:inline-block;margin:0 0 12px;color:#a61c2f;font-weight:700;font-size:14px;text-decoration:none}
+.ie-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 0 16px}
+.ie-tabs{display:flex;flex-wrap:wrap;gap:8px}
+.ie-tab{border:1px solid #e3e3e3;background:#fff;border-radius:8px;padding:9px 16px;font-weight:800;font-size:14px;color:#475569;cursor:pointer}
+.ie-tab:hover{border-color:#a61c2f;color:#a61c2f}
+.ie-tab.active{background:#a61c2f;border-color:#a61c2f;color:#fff}
+.ie-tab.maint{opacity:.75}
+.ie-tab small{font-weight:600;opacity:.85;margin-left:6px}
+.ie-ptabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.ie-ptab{border:1px solid #e3e3e3;background:#fafafa;border-radius:20px;padding:6px 14px;font-size:13px;font-weight:700;color:#64748b;cursor:pointer}
+.ie-ptab.active{background:#fff1f2;border-color:#fecdd3;color:#a61c2f}
+.ie-statusbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ai-status-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;font-size:12.5px;font-weight:800;background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}
+.ai-status-pill.checking{background:#fff7ed;color:#c2410c;border-color:#fed7aa}
+.ai-status-pill.connected{background:#f0fdf4;color:#166534;border-color:#bbf7d0}
+.ai-status-pill.error{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+.ie-ai{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px;padding:10px 14px;border:1px solid #e3e3e3;border-radius:10px;background:#fff}
+.ie-ai select{padding:6px 10px;border:1px solid #e3e3e3;border-radius:6px;font-size:13px;max-width:260px}
+.ie-note{padding:10px 13px;border-radius:7px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:13px;font-weight:700;margin:0 0 12px}
+.ie-note.paused{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
+.ie-instr{font-size:14px;color:#334155;margin:0 0 14px;line-height:1.6}
+.ie-passage h4{color:#a61c2f;margin:0 0 8px}
+.ie-passage{font-size:15px;line-height:1.75;color:#222}
+.ie-passage p{margin:0 0 10px}
+.ie-img{max-width:100%;height:auto;border-radius:8px;border:1px solid #e3e3e3;margin:10px 0}
+.ie-group{margin:0 0 26px;padding-bottom:6px}
+.ie-group-head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin:0 0 8px}
+.ie-range{background:#a61c2f;color:#fff;border-radius:6px;padding:3px 10px;font-weight:800;font-size:13px}
+.ie-gtitle{font-weight:700;color:#222;line-height:1.55}
+.ie-gnote{color:#6f6f6f;font-size:13px;margin:0 0 8px}
+.ie-q{display:flex;gap:12px;margin:0 0 14px;align-items:flex-start}
+.ie-no{flex:none;min-width:34px;height:30px;padding:0 6px;border-radius:15px;background:#f8e9ec;color:#a61c2f;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center}
+.ie-q.done .ie-no{background:#a61c2f;color:#fff}
+.ie-qbody{flex:1;min-width:0}
+.ie-qtext{margin:0 0 6px;line-height:1.55}
+.ie-opt{display:flex;gap:9px;align-items:flex-start;padding:6px 9px;border-radius:7px;cursor:pointer;line-height:1.5}
+.ie-opt:hover{background:#fafafa}
+.ie-opt input{margin-top:5px;accent-color:#a61c2f}
+.ie-opt b{color:#a61c2f}
+.ie-pills{display:flex;gap:8px;flex-wrap:wrap}
+.ie-pill{border:1px solid #d7d7d7;background:#fff;border-radius:7px;padding:6px 14px;font-weight:800;font-size:13px;cursor:pointer;color:#334155}
+.ie-pill.on{background:#a61c2f;border-color:#a61c2f;color:#fff}
+.ie-input{border:1px solid #cbd5e1;border-bottom:2px solid #a61c2f;border-radius:6px;padding:6px 10px;font:inherit;font-size:15px;min-width:150px;max-width:100%;outline:none;background:#fff}
+.ie-input:focus{box-shadow:0 0 0 3px rgba(166,28,47,.1)}
+.ie-input.inline{margin:0 4px;width:170px}
+.ie-select{padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:14px;max-width:100%}
+.ie-table{width:100%;border-collapse:collapse;margin:0 0 10px}
+.ie-table td{border:1px solid #e3e3e3;padding:9px 12px;vertical-align:top;line-height:1.9}
+.ie-table td.lbl{background:#fafafa;font-weight:700;width:34%;color:#475569}
+.ie-notes{border:1px solid #e3e3e3;border-radius:9px;padding:12px 16px;background:#fcfcfc}
+.ie-notes .h{font-weight:800;color:#a61c2f;margin:8px 0 4px}
+.ie-notes .l{line-height:2;padding-left:14px;position:relative}
+.ie-notes .l:before{content:"•";position:absolute;left:0;color:#a61c2f}
+.ie-opts-box{border:1px dashed #cbd5e1;border-radius:9px;padding:10px 14px;margin:0 0 12px;background:#fafafa}
+.ie-opts-box div{padding:2px 0}
+.ie-opts-box b{color:#a61c2f;margin-right:6px}
+.ie-writing .writing-input{min-height:320px}
+.ie-speak{text-align:center;padding:30px 16px;border:2px dashed #fecdd3;border-radius:12px;background:#fff7f8;color:#a61c2f}
+.ie-speak .big{font-size:42px}
+.ie-speak h3{margin:8px 0 6px;font-size:20px;color:#a61c2f}
+.ie-speak p{color:#6f6f6f;margin:0}
+.ie-palette{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.ie-pb{width:34px;height:32px;border-radius:7px;border:1px solid #d7d7d7;background:#fff;font-weight:800;font-size:12.5px;cursor:pointer;color:#475569}
+.ie-pb.done{background:#a61c2f;border-color:#a61c2f;color:#fff}
+.ie-pb.manual{border-style:dashed}
+.ie-start{max-width:680px;margin:30px auto;background:#fff;border:1px solid #e3e3e3;border-top:5px solid #a61c2f;border-radius:12px;padding:30px 32px;box-shadow:0 10px 30px rgba(0,0,0,.06);text-align:center}
+.ie-start img{height:64px;margin-bottom:10px}
+.ie-start h2{color:#a61c2f;margin:6px 0 4px}
+.ie-facts{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;margin:18px 0}
+.ie-facts strong{display:block;font-size:24px;color:#a61c2f}
+.ie-facts span{font-size:12.5px;color:#6f6f6f}
+.ie-rules{text-align:left;color:#475569;font-size:14px;line-height:1.8;margin:0 auto 18px;max-width:540px}
+.ie-main{display:none}
+.ie-main.show{display:block}
+/* kết quả */
+.ie-res-table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0 18px}
+.ie-res-table th,.ie-res-table td{border:1px solid #e3e3e3;padding:8px 10px;text-align:left;vertical-align:top}
+.ie-res-table th{background:#fafafa;color:#a61c2f}
+.ie-ok{color:#16834b;font-weight:800}.ie-bad{color:#b91c1c;font-weight:800}.ie-half{color:#d97706;font-weight:800}
+.ie-pend{color:#1d4ed8;font-weight:700}
+.ie-ai-box{margin:8px 0;padding:12px 14px;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:8px;font-size:14px;white-space:pre-wrap}
+.ie-sec-score{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.ie-sec-score>div{flex:1;min-width:150px;border:1px solid #e3e3e3;border-radius:10px;padding:12px 14px;background:#fff}
+.ie-sec-score b{display:block;color:#a61c2f}
+.ie-sec-score .v{font-size:22px;font-weight:900;color:#222}
+.ie-sec-score small{color:#6f6f6f}
+@media(max-width:700px){.ie-start{padding:20px 16px}.ie-logo-head img{height:36px}.ie-input.inline{width:120px}}

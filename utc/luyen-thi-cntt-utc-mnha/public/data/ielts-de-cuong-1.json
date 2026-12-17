@@ -1,0 +1,476 @@
+{
+ "maxScore": "10",
+ "sections": [
+  {
+   "skill": "listening",
+   "title": "A. LISTENING",
+   "maxScore": "10",
+   "parts": [
+    {
+     "title": "Part 1",
+     "groups": [
+      {
+       "type": "mcq",
+       "title": "Choose the correct answer, A, B, or C.",
+       "ppq": "1",
+       "questions": [
+        {
+         "text": "What does the man order as a starter?",
+         "options": [
+          "soup",
+          "salad",
+          "spaghetti"
+         ],
+         "correct": []
+        },
+        {
+         "text": "Why doesn’t the man order grilled fish?",
+         "options": [
+          "He wants to eat quickly.",
+          "He doesn’t like fish.",
+          "He is not very hungry."
+         ],
+         "correct": []
+        },
+        {
+         "text": "Why doesn’t the man order the beef stir-fry?",
+         "options": [
+          "It is too expensive.",
+          "It is very spicy.",
+          "It comes with fries."
+         ],
+         "correct": []
+        },
+        {
+         "text": "What starters do the customers order?",
+         "options": [
+          "tomato soup",
+          "French fries and salad",
+          "onion soup and salad"
+         ],
+         "correct": []
+        },
+        {
+         "text": "What side dish does the man choose?",
+         "options": [
+          "fries",
+          "salad",
+          "a baked potato"
+         ],
+         "correct": []
+        }
+       ]
+      }
+     ],
+     "note": "Audio: tải file nghe của Part 1 bằng nút “🔒 Tải audio lên (mã hoá)”."
+    },
+    {
+     "title": "Part 2",
+     "groups": [
+      {
+       "type": "completion",
+       "layout": "form",
+       "title": "Complete the form below. Write ONE WORD AND/OR A NUMBER for each answer.",
+       "note": "Restaurant Booking Form",
+       "lines": [
+        {
+         "label": "Name of restaurant",
+         "text": "Green Garden Restaurant"
+        },
+        {
+         "label": "Day",
+         "text": "{{}}"
+        },
+        {
+         "label": "Time",
+         "text": "{{}} p.m."
+        },
+        {
+         "label": "Number of people",
+         "text": "4"
+        },
+        {
+         "label": "Customer’s name",
+         "text": "Daniel {{}}"
+        },
+        {
+         "label": "Phone number",
+         "text": "{{}}"
+        },
+        {
+         "label": "Special request",
+         "text": "no {{}}"
+        }
+       ],
+       "ppq": "1"
+      }
+     ]
+    },
+    {
+     "title": "Part 3",
+     "groups": [
+      {
+       "type": "completion",
+       "layout": "sentences",
+       "title": "Complete the notes below. Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.",
+       "lines": [
+        {
+         "text": "The Smart Home Exhibition used to be organised in the {{}}."
+        },
+        {
+         "text": "Ben got information about the exhibition through the {{}}."
+        },
+        {
+         "text": "The entrance ticket is £{{}} this year."
+        },
+        {
+         "text": "Emma bought a {{}} at the exhibition last year."
+        },
+        {
+         "text": "Ben and Emma plan to meet outside the bus stop at {{}} before going to the exhibition."
+        }
+       ],
+       "ppq": "1"
+      }
+     ]
+    },
+    {
+     "title": "Part 4",
+     "groups": [
+      {
+       "type": "mcq",
+       "title": "Choose the correct answer, A, B, or C.",
+       "ppq": "1",
+       "questions": [
+        {
+         "text": "Where did Lily finally buy her tablet?",
+         "options": [
+          "online",
+          "in a department store",
+          "at a second-hand shop"
+         ],
+         "correct": []
+        },
+        {
+         "text": "How much did it cost?",
+         "options": [
+          "£180",
+          "£280",
+          "£380"
+         ],
+         "correct": []
+        },
+        {
+         "text": "What does Lily want to buy next?",
+         "options": [
+          "a charger",
+          "headphones",
+          "a tablet case"
+         ],
+         "correct": []
+        },
+        {
+         "text": "Lily doesn't use her tablet to __________.",
+         "options": [
+          "watch videos",
+          "read e-books",
+          "make phone calls"
+         ],
+         "correct": []
+        },
+        {
+         "text": "What does Lily like most about the tablet?",
+         "options": [
+          "the battery life",
+          "the screen quality",
+          "the camera"
+         ],
+         "correct": []
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "skill": "reading",
+   "title": "B. READING",
+   "maxScore": "10",
+   "parts": [
+    {
+     "title": "Passage 1",
+     "groups": [
+      {
+       "type": "completion",
+       "layout": "sentences",
+       "title": "Complete the sentences below. Write NO MORE THAN TWO WORDS for each answer.",
+       "ppq": "1",
+       "lines": [
+        {
+         "text": "When eating outside the home, people should pay attention to their {{portion size|portion sizes|portions}} so that they do not eat too much."
+        },
+        {
+         "text": "If a meal is too large, you can share it with another person or take {{half}} of it home."
+        },
+        {
+         "text": "People who follow a {{vegetarian diet|vegetarian}} may get protein from nuts and seeds."
+        },
+        {
+         "text": "People may eat too much if they have meals while watching TV or using their {{phone|mobile phone}}."
+        },
+        {
+         "text": "Eating slowly is recommended because the brain needs around {{twenty minutes|20 minutes}} to realise that the stomach is full."
+        },
+        {
+         "text": "Eating more fruit and vegetables may be good for a person's {{heart}} health."
+        }
+       ]
+      }
+     ],
+     "passageTitle": "Healthy Eating Tips",
+     "passage": "Did you know that just one supersized fast-food meal can contain more calories than you should consume in an entire day? Eating healthily does not mean you must stop enjoying food. However, you need to be aware of what you eat and how much you eat. The tips below can help you choose nutritious meals, have a balanced diet, control your weight, and prevent diseases when eating out and when eating at home.<br><br>When you eat out, it is important to control your portion size. Many people eat larger portions than they need, especially when they eat away from home. You can order something small or ask for a half-portion. If you order a large meal, you can take half of it home or split it with someone else at the table. Sharing food is also less expensive and can help you avoid eating too much.<br><br>You should also avoid unhealthy snacks such as pizza, candy, chips, and fast food. These foods are often high in fat, salt, and sugar. When you eat fast food, skip the fries and other high-calorie, fatty, or salty options. Instead, choose healthier alternatives. Grilled chicken and fish are usually low-fat and low-calorie, so they are better choices than fried food. Brown rice, whole grains, and lean protein are also healthy choices for meals. For people on a vegetarian diet, nuts and seeds can be useful sources of protein. If you really want some fried food, you can remove the crispy outside part so it will not have as many calories.<br><br>At home, home-cooked food is often a healthy choice, but you should avoid eating in front of the TV or while using your phone. If you eat while you are doing other things, it is easy to lose track of how much you are eating. This can lead to overeating without you noticing it. You should also eat slowly because your brain needs about twenty minutes to get the message that your stomach is full. Eating slowly can also improve digestion. If you eat too fast, you may eat more food than your body actually needs.<br><br>There are also some simple tips for healthy eating. Try to avoid high-calorie cookies and cake for dessert. If you love sweets, try low-fat frozen yogurt or fresh fruit instead. Yogurt and fruit are both sweet and healthy, and they can provide vitamins and minerals. Organic food can be a healthy choice. Eating more fruit and vegetables can also support heart health and help people keep fit. Finally, avoid adding too much sugar to your food and drinks. Drinking water instead of sugary drinks is another simple way to control your calorie intake and stay healthy."
+    },
+    {
+     "title": "Passage 2",
+     "groups": [
+      {
+       "type": "tfng",
+       "variant": "tfng",
+       "title": "Write TRUE if the statement agrees with the information, FALSE if the statement contradicts the information, NOT GIVEN if there is no information on this.",
+       "ppq": "1",
+       "questions": [
+        {
+         "text": "Wayne Seok doesn’t like folk music.",
+         "correct": "NOT GIVEN"
+        },
+        {
+         "text": "Wayne Seok is a fan of live music.",
+         "correct": "TRUE"
+        },
+        {
+         "text": "Matheus Rocha prefers modern pop or dance music.",
+         "correct": "FALSE"
+        },
+        {
+         "text": "Matheus Rocha usually listens to music on CDs.",
+         "correct": "FALSE"
+        },
+        {
+         "text": "Katherine Baldwin likes music videos.",
+         "correct": "NOT GIVEN"
+        },
+        {
+         "text": "Katherine Baldwin usually buys complete albums.",
+         "correct": "FALSE"
+        },
+        {
+         "text": "Katherine Baldwin doesn’t like big concerts in arenas.",
+         "correct": "TRUE"
+        }
+       ]
+      }
+     ],
+     "passageTitle": "Hot Topics: Music in Your Life",
+     "passage": "Wayne Seok - Manager, Seoul, South Korea<br><br>I’m a big music fan, and music is part of almost every moment of my day. My favourite genres are rock, electronic, and hip-hop because they give me energy and help me change my mood. I listen when I’m sad, when I’m happy, when I’m bored, and even when I’m just relaxing after work. In fact, I listen to music almost all the time.<br><br>I don’t usually download music because there are many good streaming services now. They are easy to use, and they don’t cost much. I just open an app on my smartphone, choose a playlist, and listen. However, listening alone at home is not enough for me. I also love live music, especially at big concerts, because the atmosphere is exciting and you can meet lots of other music lovers. Every summer, I go to the Jisan Valley Rock Festival near Seoul. It lasts three days, so we camp out there and have a lot of fun.<br><br>Matheus Rocha - High School Student, Fortaleza, Brazil<br><br>My favourite music might seem unusual for a sixteen-year-old guy. Many people my age prefer modern pop or dance music, but I enjoy older Brazilian music, especially samba and bossa nova. I really like artists such as Tom Jobim because their songs are beautiful, relaxing, and full of feeling.<br><br>Unlike most of my friends, I don’t only listen to the latest popular songs. I play the saxophone in the school band, so I’m also interested in jazz. I’m a real fan of American jazz artists like Grover Washington Jr. and Kenny G. I can’t imagine my life without music because it helps me relax after a busy school day. I listen to music every day, usually on my phone or on my computer. Since I’m very busy with schoolwork, I listen mostly at home.<br><br>Katherine Baldwin - English Teacher, Madrid, Spain<br><br>I’m a real music lover, so I listen to music a lot during the day. I even listen when I’m doing other things. For example, I listen to quiet music while I prepare my classes because it helps me concentrate. When I exercise, I prefer exciting music because it gives me more energy. If I don’t listen to anything, I get bored quite quickly.<br><br>At home, I usually listen on my computer. I play MP3s from my music library or listen to online radio. I think online radio is much better than regular radio because you can skip songs you don’t like. I also buy music online, but I usually buy singles instead of full albums because I don’t want to listen to twelve songs in a row by the same musician. You know what I really hate? Big concerts in an arena where you are too far away to see the musicians clearly. I prefer shows in small clubs because they feel warmer, closer, and more personal."
+    },
+    {
+     "title": "Passage 3",
+     "groups": [
+      {
+       "type": "mcq",
+       "title": "Choose the correct answer: A, B, C, or D.",
+       "ppq": "1",
+       "questions": [
+        {
+         "text": "What should tourists pack when visiting Turkey in hot weather?",
+         "options": [
+          "Liberal clothing",
+          "Colourful clothing",
+          "Formal clothing",
+          "Light clothing"
+         ],
+         "correct": [
+          "D"
+         ]
+        },
+        {
+         "text": "What rule applies to women in Turkish mosques?",
+         "options": [
+          "They can wear sleeveless blouses.",
+          "They must dress modestly and cover some parts of the body.",
+          "They only have to remove their shoes.",
+          "They should wear short-sleeved shirts and long pants."
+         ],
+         "correct": [
+          "B"
+         ]
+        },
+        {
+         "text": "What can visitors normally wear at beaches in Turkey?",
+         "options": [
+          "Formal jackets and ties",
+          "Long coats and boots",
+          "Casual summer clothes",
+          "Traditional Turkish clothes"
+         ],
+         "correct": [
+          "C"
+         ]
+        },
+        {
+         "text": "Why should visitors check the weather before travelling around the United States in July?",
+         "options": [
+          "The weather is not the same in every area.",
+          "July is usually cold across the country.",
+          "Most places have heavy rain in July.",
+          "The weather changes every hour."
+         ],
+         "correct": [
+          "A"
+         ]
+        },
+        {
+         "text": "How do young people in the United States often dress?",
+         "options": [
+          "In dark formal suits",
+          "In creative and colourful clothes",
+          "In traditional clothes only",
+          "In the same clothes as older people"
+         ],
+         "correct": [
+          "B"
+         ]
+        },
+        {
+         "text": "What clothes can women wear in more conservative places in the United States?",
+         "options": [
+          "Flip-flops and shorts",
+          "Casual T-shirts",
+          "Skirts, dresses, or pants with a sweater or blouse",
+          "Sleeveless tops only"
+         ],
+         "correct": [
+          "C"
+         ]
+        },
+        {
+         "text": "What does the passage say about sleeveless tops in the United States?",
+         "options": [
+          "Women can usually wear them in everyday situations.",
+          "They are only suitable for formal offices.",
+          "Women are not allowed to wear them in public.",
+          "They are mainly worn in religious places."
+         ],
+         "correct": [
+          "A"
+         ]
+        }
+       ]
+      }
+     ],
+     "passageTitle": "TRAVEL SMART",
+     "passage": "You are planning a foreign trip. After you get your passport, hotel reservations, and tickets, you should also think carefully about clothes. Clothing customs are different in each country. Some countries are very liberal, but others are more conservative. The weather, the place, and the local culture can all affect what clothes are suitable. This article gives clothing advice for two popular destinations: Turkey and the United States.<br><br>Turkey<br><br>Turkey can be very hot in summer, so tourists should pack light and comfortable clothing. Cotton T-shirts, loose shirts, and light trousers are good choices because they feel soft and cool. Many tourists wear colourful T-shirts and shorts, but Turkish people usually wear more modest clothes. Women often wear dresses or blouses with sleeves, while men usually wear short-sleeved shirts and long pants.<br><br>When tourists visit historic places in Turkey, casual and comfortable clothes are usually fine. However, the rules are stricter in mosques. Shorts are inappropriate for both men and women. Tourists mustn’t wear shorts inside mosques. Women have to cover their knees, shoulders, and head. A soft scarf, such as a cotton or silk scarf, can be useful for covering the head. Men must cover their knees and shoulders. Everyone must also remove their shoes before entering, so comfortable sandals or shoes are a practical choice.<br><br>On Turkish beaches, the dress code is much more relaxed. Shorts, T-shirts, sandals, and flip-flops are normal for both Turkish people and foreign visitors.<br><br>The United States<br><br>In July, the weather in the United States is different from region to region. Some places are very hot, while others can be cool in the evening. Therefore, tourists should check the weather online before they travel. In warm places, cotton T-shirts, shorts, and sandals are popular. In colder areas, tourists may need a warm wool sweater or a jacket.<br><br>In general, the dress code in the United States is quite liberal. In warm months, many Americans wear T-shirts, shorts, sandals, or flip-flops on the street and in informal places. Young people often wear very creative, colourful, or stylish clothes. In many informal places, a person doesn’t have to wear a suit or very formal clothes.<br><br>However, “anything goes” is not true everywhere. In schools, formal restaurants, offices, and religious places, people should wear more conservative and polite clothes. Women can wear skirts, dresses, or nice pants with a sweater or blouse. In formal places such as offices, women do not have to cover their arms. For men, a suit and tie or a nice shirt with a blazer or leather shoes is always appropriate.<br><br>In some countries, sleeveless blouses are inappropriate. However, in the United States, it is usually acceptable for women to wear sleeveless tops in many everyday situations."
+    }
+   ]
+  },
+  {
+   "skill": "writing",
+   "title": "C. WRITING",
+   "maxScore": "10",
+   "parts": [
+    {
+     "title": "Task 1",
+     "groups": [
+      {
+       "type": "writing",
+       "questions": [
+        {
+         "prompt": "<b>Topic: My Favourite Clothing Items</b><br>Write a short paragraph (at least 120 words) about your favourite clothing items.<br>You should write about:<ul><li>what your favourite clothing items are</li><li>when or where you wear them</li><li>what they look like and what features they have</li><li>why you like them</li></ul>",
+         "minWords": 120,
+         "points": "10"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "skill": "speaking",
+   "title": "D. SPEAKING",
+   "maxScore": "10",
+   "parts": [
+    {
+     "title": "Part 1",
+     "groups": [
+      {
+       "type": "speaking",
+       "questions": [
+        {
+         "kind": "question",
+         "prompt": "Topic 1: Personal Information — What’s your name?",
+         "points": "1"
+        },
+        {
+         "kind": "question",
+         "prompt": "Are you a student or do you work?",
+         "points": "1"
+        },
+        {
+         "kind": "question",
+         "prompt": "Where is your hometown?",
+         "points": "1"
+        },
+        {
+         "kind": "question",
+         "prompt": "Topic 2: A Famous person — Who is your favourite famous person?",
+         "points": "1"
+        },
+        {
+         "kind": "question",
+         "prompt": "What does he/she look like?",
+         "points": "1"
+        },
+        {
+         "kind": "question",
+         "prompt": "Topic 3: Music — Do you like music?",
+         "points": "1"
+        },
+        {
+         "kind": "question",
+         "prompt": "What kinds of music do you like to listen to?",
+         "points": "1"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Part 2",
+     "groups": [
+      {
+       "type": "speaking",
+       "questions": [
+        {
+         "kind": "cue",
+         "prompt": "Describe a healthy person you know.",
+         "bullets": [
+          "Who this person is",
+          "What he/she is like",
+          "What healthy habits he/she has",
+          "What unhealthy habits he/she avoids",
+          "Why you think he/she is healthy"
+         ],
+         "prepSeconds": 60,
+         "points": "5"
+        }
+       ]
+      }
+     ],
+     "note": "You have 1 minute to prepare your answer. You should speak for 1-2 minutes."
+    }
+   ]
+  }
+ ]
+}

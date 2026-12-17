@@ -75,6 +75,7 @@ function idFromPath(path) {
 }
 
 function quizCounts(quiz) {
+    if (quiz && quiz.kind === 'ielts' && Array.isArray(quiz.sections)) return require('./ieltsService').countsOf(quiz);   // IELTS: { mcq, tf, fill, manual, total }
     const parts = (quiz && quiz.parts) || {};
     const n = (k) => (parts[k] && Array.isArray(parts[k].questions) ? parts[k].questions.length : 0);
     return { mcq: n('mcq'), tf: n('tf'), fill: n('fill') };

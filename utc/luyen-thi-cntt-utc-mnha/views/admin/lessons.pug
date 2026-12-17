@@ -59,6 +59,12 @@ block content
                     )
                         i(data-lucide="list-checks", class="w-4 h-4")
                         | Tạo bài trắc nghiệm
+                    a(
+                        href=(filters && filters.subject) ? `/admin/ielts/new?subjectId=${filters.subject}` : "/admin/ielts/new"
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-red-700 text-white rounded-lg text-sm font-medium hover:bg-red-800 transition"
+                    )
+                        i(data-lucide="headphones", class="w-4 h-4")
+                        | Tạo bài IELTS
 
         //- ============================================================
         //- FLASH
@@ -129,7 +135,7 @@ block content
                     //- ★ Bài cũ không có `type` (lean không áp default) → essay
                     - const isQuiz = (lesson.type || 'essay') === 'quiz'
                     - const qc = lesson.quizCounts || {}
-                    - const quizTotal = (qc.mcq || 0) + (qc.tf || 0) + (qc.fill || 0)
+                    - const quizTotal = (qc.mcq || 0) + (qc.tf || 0) + (qc.fill || 0) + (qc.manual || 0)
                     div(class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm hover:shadow-md transition", data-lesson-card="1")
 
                         div(class="flex flex-col lg:flex-row lg:items-start justify-between gap-4")
@@ -321,6 +327,12 @@ block content
                         )
                             i(data-lucide="list-checks", class="w-4 h-4")
                             | Tạo bài trắc nghiệm
+                        a(
+                            href="/admin/ielts/new"
+                            class="inline-flex items-center gap-2 px-4 py-2.5 bg-red-700 text-white rounded-lg text-sm font-medium hover:bg-red-800 transition"
+                        )
+                            i(data-lucide="headphones", class="w-4 h-4")
+                            | Tạo bài IELTS
 
     //- ★ Xoá / khôi phục / xoá vĩnh viễn bằng fetch: hiện flash NGAY (không cần tải lại trang),
     //-   không dính chuỗi redirect sau POST, chống bấm 2 lần.
