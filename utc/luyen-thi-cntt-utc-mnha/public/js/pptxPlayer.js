@@ -35,6 +35,8 @@
  *      {"t":"stepfahthuh riz","mp3":"audio/p_stepfather_is.mp3","lang":"en-US"}   mp3 = tệp NHÚNG trong .pptx (ppt/audio/…; hoặc link https) — phát đúng giọng đã thu sẵn; thiếu tệp/lỗi thì đọc "t" bằng giọng trình duyệt
  *      {"t":"sheep","r":0.9}   {"t":"Hi!","v":"m|f"}   {"t":"你好","lang":"zh"}   {"seq":[{…},{…}]}   {"t":"uh","ph":"ə"} (âm IPA → Web Audio)   {"label":"Nghe thử"}
  * 3) ÂM THANH — ảnh có hyperlink tới tệp trực tiếp https://….(mp3|wav|ogg|oga|m4a|aac) → phát bằng <audio> (xem attachYouTube → Speech.audio).
+ *    ÂM THANH GOOGLE DRIVE — ảnh có hyperlink drive.google.com/file/d/<ID>/view và title/tên có đuôi .mp3|.wav|… (hoặc chữ audio/nghe/listen/sound) → hiện CỬA SỔ NỔI kéo được
+ *    (thu gọn / ẩn / hiện; bấm biểu tượng loa để hiện-ẩn) chứa trình phát Drive (iframe /preview) (xem attachDriveAudio). Tệp Drive phải chia sẻ "Bất kỳ ai có đường liên kết".
  * 4) VIDEO — ảnh có hyperlink YouTube (watch?v= / youtu.be / embed / shorts / live, có &t=) hoặc a:videoFile YouTube → phát tại chỗ (iframe) + nút ↗ YouTube.
  *    Ảnh có hyperlink web thường → mở tab mới. Âm thanh/video NHÚNG THẲNG trong file chưa hỗ trợ — hãy dùng link.
  * 5) CHUYỂN CẢNH / HIỆU ỨNG / TỰ CHUYỂN SLIDE (advTm) — làm bình thường bằng PowerPoint, player đọc theo đúng file (xem danh sách ở đầu file).
@@ -2498,6 +2500,116 @@
         return true;
     };
 
+    // ============================================================
+    // [BỔ SUNG] ÂM THANH GOOGLE DRIVE → CỬA SỔ NỔI (như tab/window) chứa trình phát của chính Drive, kéo di chuyển được
+    //   Ảnh (biểu tượng loa) có hyperlink dạng  https://drive.google.com/file/d/<ID>/view  VÀ có title/tên gợi ý là âm thanh
+    //   (vd. "Activity 4.MP3", "Audio pronunciation.MP3", hoặc chứa chữ audio / nghe / listen / sound) thì:
+    //     • dựng một cửa sổ nhỏ nổi trên slide, bên trong là trình phát Drive  https://drive.google.com/file/d/<ID>/preview  (iframe;
+    //       có sóng âm, play/pause, tua, thời lượng, âm lượng). Dùng trình phát của Drive vì <audio src=direct-link> hay bị Drive từ chối
+    //       (403 / chặn hotlink / cookie bên thứ ba) — bản 2026-12-18 đầu từng dùng direct link nên hay báo lỗi, đã bỏ;
+    //     • thanh tiêu đề: KÉO để di chuyển sang chỗ khác (chuột/chạm), nút – thu gọn chỉ còn thanh tiêu đề (nhấp đúp tiêu đề cũng được),
+    //       nút ↗ mở trên Drive, nút ✕ ẩn cửa sổ. Thu gọn/ẩn KHÔNG dừng phát; bấm biểu tượng loa trên slide để hiện/ẩn lại cửa sổ;
+    //     • vị trí + trạng thái thu gọn/ẩn được nhớ theo từng tệp (driveWin) khi qua slide khác rồi quay lại;
+    //     • mở slide khác thì cửa sổ biến mất và dừng phát. Link Drive không phải âm thanh vẫn mở tab mới như cũ.
+    //   Cần chia sẻ tệp ở chế độ "Bất kỳ ai có đường liên kết" (hoặc người xem đăng nhập Google có quyền).
+    //   Trang nhúng có CSP chặt cần frame-src https://drive.google.com (bản repository-mnha: controllers/files.controller.js).
+    // ============================================================
+    var AUDIO_HINT = /\.(mp3|wav|ogg|oga|m4a|aac)\b|audio|âm thanh|nghe|listen|sound/i;
+    function driveFileId(link) {
+        var u; try { u = new URL(link); } catch (e) { return ''; }
+        if (!/^(drive|docs)\.google\.com$/i.test(u.hostname)) return '';
+        var m = /^\/file\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{10,})/.exec(u.pathname);
+        if (m) return m[1];
+        if (u.hostname.toLowerCase() === 'drive.google.com' && /^\/(open|uc|download)$/.test(u.pathname)) {
+            var id = u.searchParams.get('id'); if (id && /^[A-Za-z0-9_-]{10,}$/.test(id)) return id;
+        }
+        return '';
+    }
+    var driveWin = {};                                                // nhớ vị trí/thu gọn/ẩn theo ID tệp Drive: { id: {left, top, min, hid} }
+    Ctx.prototype.attachDriveAudio = function (pic, holder, box, outer) {
+        var cNv = path(pic, 'p:nvPicPr', 'p:cNvPr'), hl = cNv && kid(cNv, NS_A, 'hlinkClick');
+        var rid = hl && hl.getAttributeNS(NS_R, 'id'), rel = rid && this.slideRels && this.slideRels[rid];
+        var link = rel ? rel.target : '', id = driveFileId(link);
+        if (!id || !outer) return false;
+        var title = (cNv.getAttribute('title') || cNv.getAttribute('descr') || '').trim();
+        if (!AUDIO_HINT.test(title)) return false;                    // link Drive nhưng không phải âm thanh → để nhánh "mở tab mới"
+        var label = title.replace(/\.(mp3|wav|ogg|oga|m4a|aac)$/i, '') || 'Âm thanh';
+        var deckW = (this.deck && this.deck.width) || 1920, deckH = (this.deck && this.deck.height) || 1080;
+        var pw = Math.round(Math.max(320, Math.min(520, deckW * 0.28))), BODY_H = 150, BAR_H = 40;
+        var stt = driveWin[id];
+        if (!stt) {                                                   // vị trí đầu tiên: ngay dưới biểu tượng (hoặc phía trên nếu sát đáy), canh vào trong slide
+            var l = box.w / 2 - pw / 2, ax = box.x + l;
+            if (ax + pw > deckW - 8) l = deckW - 8 - pw - box.x; if (box.x + l < 8) l = 8 - box.x;
+            var t = (box.y + box.h + 8 + BAR_H + BODY_H > deckH) ? -(BAR_H + BODY_H + 8) : box.h + 8;
+            stt = driveWin[id] = { left: l, top: t, min: false, hid: false };
+        }
+        var win = document.createElement('div'); win.className = 'pp-drive-audio';
+        win.style.cssText = 'position:absolute;z-index:7;box-sizing:border-box;width:' + pw + 'px;background:#fff;border:1px solid #6366f1;border-radius:12px;overflow:hidden;' +
+            'box-shadow:0 6px 22px rgba(0,0,0,.35);font:600 19px/1.2 system-ui,sans-serif;pointer-events:auto;cursor:default;text-align:left;touch-action:none';
+        win.setAttribute('role', 'dialog'); win.setAttribute('aria-label', 'Trình phát âm thanh: ' + label);
+        var bar = document.createElement('div');
+        bar.style.cssText = 'display:flex;align-items:center;gap:6px;height:' + BAR_H + 'px;padding:0 6px 0 12px;background:#4338ca;color:#fff;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none';
+        bar.title = 'Kéo để di chuyển · nhấp đúp để thu gọn';
+        var cap = document.createElement('div'); cap.textContent = '🔊 ' + label;
+        cap.style.cssText = 'flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+        function tb(txt, tip, fn) {
+            var b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = tip; b.setAttribute('aria-label', tip);
+            b.style.cssText = 'flex:none;width:30px;height:30px;border:0;border-radius:8px;background:rgba(255,255,255,.16);color:#fff;font:700 18px/1 system-ui,sans-serif;cursor:pointer;padding:0';
+            b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });                 // bấm nút không kích hoạt kéo
+            b.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); fn(); });
+            return b;
+        }
+        var bMin = tb('–', 'Thu gọn / mở rộng', function () { toggleMin(); });
+        var bOpen = tb('↗', 'Mở trên Google Drive', function () { window.open(link, '_blank', 'noopener,noreferrer'); });
+        var bHide = tb('✕', 'Ẩn cửa sổ (vẫn phát; bấm biểu tượng loa để hiện lại)', function () { setHidden(true); });
+        bar.appendChild(cap); bar.appendChild(bMin); bar.appendChild(bOpen); bar.appendChild(bHide);
+        var body = document.createElement('div'); body.style.cssText = 'overflow:hidden;height:' + BODY_H + 'px;background:#0f172a';
+        var f = document.createElement('iframe');
+        f.src = 'https://drive.google.com/file/d/' + id + '/preview';
+        f.title = 'Trình phát Google Drive: ' + label;
+        f.setAttribute('allow', 'autoplay; encrypted-media'); f.setAttribute('allowfullscreen', '');
+        f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-forms');
+        f.setAttribute('referrerpolicy', 'no-referrer');
+        f.style.cssText = 'display:block;width:100%;height:' + BODY_H + 'px;border:0';
+        body.appendChild(f); win.appendChild(bar); win.appendChild(body);
+        function place() { win.style.left = stt.left + 'px'; win.style.top = stt.top + 'px'; }
+        // Thu gọn/ẩn KHÔNG dùng display:none cho iframe (một số trình duyệt dừng phát) → dùng chiều cao 0 / visibility:hidden
+        function applyMin() { body.style.height = stt.min ? '0' : BODY_H + 'px'; bMin.textContent = stt.min ? '□' : '–'; win.style.borderRadius = '12px'; }
+        function applyHid() { win.style.visibility = stt.hid ? 'hidden' : 'visible'; win.style.pointerEvents = stt.hid ? 'none' : 'auto'; holder.setAttribute('aria-pressed', stt.hid ? 'false' : 'true'); holder.style.filter = stt.hid ? '' : 'drop-shadow(0 0 6px rgba(99,102,241,.8))'; }
+        function toggleMin() { stt.min = !stt.min; applyMin(); }
+        function setHidden(h) { stt.hid = h; applyHid(); }
+        place(); applyMin(); applyHid();
+        // thanh điều khiển / cửa sổ KHÔNG được làm chuyển slide hoặc kích hoạt phím tắt của trình chiếu
+        ['click', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'keydown', 'keyup', 'wheel', 'contextmenu'].forEach(function (n) {
+            win.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true });
+        });
+        bar.addEventListener('dblclick', function (e) { e.stopPropagation(); toggleMin(); });
+        // KÉO thanh tiêu đề (chuột + chạm + bút). Slide bị co giãn bằng transform nên chia độ dời cho tỉ lệ hiện tại.
+        var drag = null;
+        bar.addEventListener('pointerdown', function (e) {
+            e.stopPropagation();
+            if (e.button !== undefined && e.button !== 0) return;
+            var r = win.getBoundingClientRect(), sc = win.offsetWidth ? r.width / win.offsetWidth : 1;
+            drag = { x: e.clientX, y: e.clientY, l: stt.left, t: stt.top, sc: sc || 1, id: e.pointerId };
+            try { bar.setPointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ }
+            bar.style.cursor = 'grabbing'; e.preventDefault();
+        });
+        bar.addEventListener('pointermove', function (e) {
+            if (!drag || e.pointerId !== drag.id) return;
+            var l = drag.l + (e.clientX - drag.x) / drag.sc, t = drag.t + (e.clientY - drag.y) / drag.sc;
+            // giữ thanh tiêu đề luôn nằm trong slide (còn ≥ 90px bề ngang) để không kéo mất cửa sổ
+            l = Math.max(-box.x - pw + 90, Math.min(deckW - box.x - 90, l));
+            t = Math.max(-box.y, Math.min(deckH - box.y - BAR_H, t));
+            stt.left = l; stt.top = t; place();
+        });
+        function endDrag(e) { if (!drag || (e && e.pointerId !== drag.id)) return; try { bar.releasePointerCapture(drag.id); } catch (x) { /* bỏ qua */ } drag = null; bar.style.cursor = 'grab'; }
+        bar.addEventListener('pointerup', endDrag); bar.addEventListener('pointercancel', endDrag);
+        outer.appendChild(win);
+        // bấm biểu tượng loa = hiện / ẩn cửa sổ
+        makeButton(holder, 'Hiện / ẩn trình phát: ' + label, function () { setHidden(!stt.hid); if (!stt.hid && stt.min) { stt.min = false; applyMin(); } });
+        return true;
+    };
+
     Ctx.prototype.renderPicture = function (pic, box, inner) {
         var self = this;
         var blip = path(pic, 'p:blipFill', 'a:blip');
@@ -2533,7 +2645,7 @@
             img.onerror = function () { failed(rel.target); };
             this.pending.push(self.deck.zip.blobUrl(rel.target).then(function (u) { if (u) img.src = u; else failed(rel.target); }));
         }
-        if (!this.attachSpeak(pic, holder)) this.attachYouTube(pic, holder);
+        if (!this.attachSpeak(pic, holder) && !this.attachDriveAudio(pic, holder, box, inner.parentNode)) this.attachYouTube(pic, holder);
     };
 
     // ============================================================
