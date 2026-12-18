@@ -63,14 +63,27 @@ block content
             div(class="ie-bar")
                 div(class="ie-tabs", id="ieTabs")
                 div(class="ie-statusbar")
-                    span(class="ai-status-pill", id="ieAiPill") 🤖 Chưa kiểm tra AI
                     span(class="timer", id="ieTimer") --:--
-            div(class="ie-ai", id="ieAi")
-                b 🔑 AI Key:
-                select(id="ieAiKey")
-                    option(value="") — Mặc định hệ thống —
-                button(type="button", id="ieAiCheck", class="btn-check") 🔄 Kiểm tra AI
-                span(id="ieAiMsg", style="font-size:12.5px;color:#6f6f6f")
+            //- Thanh AI giống bài tự luận (AI Key + Model + 🎲); chỉ hiện ở phần Writing (ieltsTake.js bật/tắt)
+            div(class="ai-bar ie-aibar", id="ieAi", style="display:none")
+                div(class="ai-bar-info")
+                    div(class="ai-icon") 🤖
+                    div
+                        div(class="ai-title") Trạng thái AI chấm bài
+                        div(class="ai-desc", id="ieAiMsg") Chưa kiểm tra kết nối.
+                div(class="ai-selectors")
+                    div(class="field")
+                        label(for="ieAiKey") 🔑 AI Key:
+                        select(id="ieAiKey")
+                            option(value="") — Mặc định hệ thống —
+                    div(class="field")
+                        label(for="ieAiModel") 🤖 Model:
+                        select(id="ieAiModel")
+                            option(value="") — Mặc định —
+                    button(type="button", id="ieAiRnd", class="btn-outline", title="Chọn ngẫu nhiên model") 🎲
+                div(class="ai-status-wrap")
+                    span(class="ai-status-pill", id="ieAiPill") 🤖 Chưa kiểm tra AI
+                    button(type="button", id="ieAiCheck", class="btn-check") 🔄 Kiểm tra AI
             div(class="ie-note paused", id="ieTimerNote", style="display:none")
             div(class="lock-msg", id="ieLock")
             div(class="ie-ptabs", id="iePtabs")

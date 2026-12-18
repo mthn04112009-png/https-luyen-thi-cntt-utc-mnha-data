@@ -89,3 +89,4 @@
 .ie-sec-score .v{font-size:22px;font-weight:900;color:#222}
 .ie-sec-score small{color:#6f6f6f}
 @media(max-width:700px){.ie-start{padding:20px 16px}.ie-logo-head img{height:36px}.ie-input.inline{width:120px}}
+.lesson-page .ie-aibar{margin:0 0 14px}

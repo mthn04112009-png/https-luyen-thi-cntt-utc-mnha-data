@@ -72,27 +72,51 @@
 
     // ---------- kiểm tra AI ----------
     function setAi(kind, text) { var p = $('ieAiPill'); p.className = 'ai-status-pill ' + kind; p.textContent = text; }
+    var keyMeta = {}, modelCache = {};
+    function fillModels(models, def, fixedModel) {
+        var sel = $('ieAiModel'); sel.textContent = '';
+        var o0 = h('option', '', def ? 'Mặc định (' + def + ')' : '— Mặc định —'); o0.value = ''; sel.appendChild(o0);
+        var list = (models || []).slice();
+        if (fixedModel && list.indexOf(fixedModel) < 0) list.unshift(fixedModel);
+        list.forEach(function (m) { var o = h('option', '', m); o.value = m; sel.appendChild(o); });
+        sel.value = fixedModel || ''; sel.disabled = !!fixedModel;
+        $('ieAiRnd').hidden = !list.length || !!fixedModel;
+    }
+    function syncModels() {
+        var id = $('ieAiKey').value, k = keyMeta[id] || {};
+        var q = id ? '?aiKeyId=' + encodeURIComponent(id) : '';
+        var apply = function (d) { fillModels(d.models, d.defaultModel, d.fixed ? (k.model || d.defaultModel) : ''); };
+        if (modelCache[id || '']) return apply(modelCache[id || '']);
+        fetch('/api/ai/models' + q, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+            if (d && d.success) { modelCache[id || ''] = d; apply(d); }
+        }).catch(function () { fillModels([], '', ''); });
+    }
+    function aiChanged() { st.aiOk = false; setAi('', '🤖 Chưa kiểm tra AI'); $('ieAiMsg').textContent = 'Đổi key/model — hãy kiểm tra lại kết nối.'; renderTimer(); }
     function loadKeys() {
         fetch('/api/ai/keys', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
             var sel = $('ieAiKey');
             (d.keys || []).forEach(function (k) {
                 if (!k.usable) return;
-                var o = h('option', '', k.label || k.name); o.value = k._id; sel.appendChild(o);
+                keyMeta[k._id] = k;
+                var o = h('option', '', (k.label || k.name) + (k.model ? ' (' + k.model + ')' : '')); o.value = k._id; sel.appendChild(o);
             });
-        }).catch(function () { /* dùng mặc định */ });
+        }).catch(function () { /* dùng mặc định */ }).then(syncModels);
     }
     function checkAi() {
         if (st.aiChecking) return Promise.resolve();
         st.aiChecking = true; $('ieAiCheck').disabled = true; setAi('checking', '🤖 Đang kiểm tra AI…');
-        var q = $('ieAiKey').value ? '?aiKeyId=' + encodeURIComponent($('ieAiKey').value) : '';
-        return fetch('/api/ai/ai-status' + q, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
+        var qs = [];
+        if ($('ieAiKey').value) qs.push('aiKeyId=' + encodeURIComponent($('ieAiKey').value));
+        if ($('ieAiModel').value) qs.push('model=' + encodeURIComponent($('ieAiModel').value));
+        return fetch('/api/ai/ai-status' + (qs.length ? '?' + qs.join('&') : ''), { credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
             return r.json().then(function (d) { if (!r.ok || !d.success || d.connected !== true) throw new Error(d.message || 'AI chưa kết nối.'); return d; });
         }).then(function (d) {
-            st.aiOk = true; setAi('connected', '🤖 Đã kết nối' + (d.model ? ' (' + d.model + ')' : '')); $('ieAiMsg').textContent = '';
+            st.aiOk = true; setAi('connected', '🤖 Đã kết nối' + (d.model ? ' (' + d.model + ')' : '')); $('ieAiMsg').textContent = d.keyName ? 'AI hoạt động • Key: ' + d.keyName : 'AI hoạt động';
         }).catch(function (e) {
             st.aiOk = false; setAi('error', '🤖 Chưa kết nối AI'); $('ieAiMsg').textContent = e.message;
         }).then(function () { st.aiChecking = false; $('ieAiCheck').disabled = false; renderTimer(); });
     }
+    function syncAiBar() { var s = curSec(); $('ieAi').style.display = (s && s.skill === 'writing') ? '' : 'none'; }
 
     // ---------- dựng đề ----------
     var audioEls = [];
@@ -107,7 +131,7 @@
         });
     }
     function go(si, pi) {
-        st.sec = si; st.part = pi; renderTabs(); renderPanels(); renderTimer();
+        st.sec = si; st.part = pi; renderTabs(); renderPanels(); renderTimer(); syncAiBar();
         if (curSec().skill === 'writing' && !st.aiOk && !st.aiChecking) checkAi();
     }
     function renderPtabs() {
@@ -311,7 +335,7 @@
         setAi('checking', '🤖 AI đang chấm Writing…');
         fetch('/api/quiz/' + encodeURIComponent(CFG.lessonId) + '/submit', {
             method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ answers: st.answers, aiKeyId: $('ieAiKey').value || '' })
+            body: JSON.stringify({ answers: st.answers, aiKeyId: $('ieAiKey').value || '', model: $('ieAiModel').value || '' })
         }).then(function (r) { return r.json().catch(function () { throw new Error('Server không trả JSON.'); }).then(function (d) { if (!r.ok || !d.success) throw new Error(d.message || 'Nộp bài thất bại.'); return d; }); })
             .then(function (d) {
                 st.submitted = true; clearDraft(); renderPanels(); renderTimer();
@@ -336,6 +360,9 @@
     loadKeys();
     $('ieStartBtn').onclick = start;
     $('ieAiCheck').onclick = checkAi;
+    $('ieAiKey').onchange = function () { syncModels(); aiChanged(); };
+    $('ieAiModel').onchange = aiChanged;
+    $('ieAiRnd').onclick = function () { var o = $('ieAiModel').options; if (o.length < 2) return; $('ieAiModel').selectedIndex = 1 + Math.floor(Math.random() * (o.length - 1)); aiChanged(); };
     $('ieSubmit').onclick = submit;
     if (CFG.readOnly) $('ieSubmit').disabled = true;
     window.addEventListener('beforeunload', function (e) { if (st.started && !st.submitted) { save(); e.preventDefault(); e.returnValue = ''; } });
