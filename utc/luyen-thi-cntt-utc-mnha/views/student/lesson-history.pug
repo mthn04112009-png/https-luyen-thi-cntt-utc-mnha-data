@@ -141,6 +141,7 @@ block content
         else
             div(class="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden")
                 div(class="overflow-x-auto")
+                    p(class="text-sm text-gray-500 px-5 py-3") Ghi chú: IELTS, tự luận và trắc nghiệm dùng chung một quy tắc. Phổ điểm hiện điểm của tất cả người làm. Người tạo bài (admin) xem được tên và bài làm của mọi người; người làm chỉ xem được bài của mình, điểm của người khác hiện ẩn danh.
                     table(class="w-full text-sm")
                         thead(class="bg-gray-50")
                             tr
@@ -177,7 +178,7 @@ block content
                                     //- Điểm
                                     td(class="px-5 py-4")
                                         if hasScore
-                                            span(class="font-bold text-lg text-gray-900")= s.score
+                                            span(class="font-bold text-lg text-gray-900")= Math.round(Number(s.score) * 100) / 100
                                             span(class="text-sm text-gray-500")= ' / ' + (isQuiz ? (s.maxScore || 10) : 10)
                                         else
                                             span(class="text-gray-400") —
