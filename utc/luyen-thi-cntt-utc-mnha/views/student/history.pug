@@ -93,7 +93,7 @@ block content
                                     td(class="px-5 py-4")
                                         if s.score !== null && s.score !== undefined
                                             span(class="font-bold text-lg text-gray-900")
-                                                = s.score
+                                                = Math.round(Number(s.score) * 100) / 100
                                             span(class="text-sm text-gray-500")
                                                 |  / #{isQuiz ? (s.maxScore || 10) : 10}
                                         else
