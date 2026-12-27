@@ -646,12 +646,15 @@
     // Khởi động
     // ------------------------------------------------------------
     function start() {
-        if (D.ext === 'ppt') { pptLegacy(); return; }
+        
         setLoading('Đang tải và giải mã…');
         var bytes = null;
         getBytes(function (i, n) { setLoading('Đang tải phần ' + (i + 1) + '/' + n + '…'); }).then(function (b) {
             bytes = b;
             if (D.ext === 'pptx') return pptxMode(b);
+            if (D.ext === 'ppt') return Promise.all([loadScript(URLS.jszip, 'JSZip'), loadScript('/js/pptReader.js', 'PptReader')])
+                .then(function () { return window.PptReader.toPptx(b.slice().buffer, window.JSZip); })
+                .then(function (ab) { return pptxMode(new Uint8Array(ab)); }).catch(function (e) { pptLegacy(); throw e; });
             return D.viewer === 'document' ? pdfScrollMode(b) : pdfPageMode(b);
         }).catch(function (e) {
             if (bytes && D.ext === 'pdf') {

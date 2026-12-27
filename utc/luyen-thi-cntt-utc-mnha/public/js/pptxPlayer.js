@@ -1265,7 +1265,7 @@
                 if (!pres) throw new Error('Không phải file .pptx hợp lệ (thiếu ppt/presentation.xml).');
                 return Z.rels('ppt/presentation.xml').then(function (prels) {
                     var sz = kid(pres, NS_P, 'sldSz');
-                    var deck = { zip: Z, width: attrNum(sz, 'cx', 9144000) / EMU, height: attrNum(sz, 'cy', 6858000) / EMU, slides: [], defaultText: kid(pres, NS_P, 'defaultTextStyle'), _themes: {}, _masters: {}, _layouts: {} };
+                    var deck = { raw: zip, zip: Z, width: attrNum(sz, 'cx', 9144000) / EMU, height: attrNum(sz, 'cy', 6858000) / EMU, slides: [], defaultText: kid(pres, NS_P, 'defaultTextStyle'), _themes: {}, _masters: {}, _layouts: {} };
                     deck.fontsReady = loadEmbeddedFonts(Z, pres, prels).catch(function () { });   // [BỔ SUNG] font nhúng — Player.show() chờ trước khi dựng slide
                     var ids = kids(kid(pres, NS_P, 'sldIdLst'), NS_P, 'sldId');
                     var jobs = ids.map(function (s, i) {
@@ -1412,13 +1412,15 @@
         }
         return pts;
     }
-    function parseTiming(root) {
+    function parseTiming(root, seq) {
         var tm = desc(root, 'timing')[0];
         if (!tm) return { steps: [], auto: false, hiddenInit: {} };
         var main = null;
-        desc(tm, 'cTn').forEach(function (c) { if (!main && c.getAttribute('nodeType') === 'mainSeq') main = c; });
-        if (!main) return { steps: [], auto: false, hiddenInit: {} };
-        var stepPars = kids(kid(main, NS_P, 'childTnLst'), NS_P, 'par');
+        var inter = [];
+        desc(tm, 'cTn').forEach(function (c) { var t = c.getAttribute('nodeType'); if (!main && t === 'mainSeq') main = c; else if (t === 'interactiveSeq') inter.push(c); });
+        if (seq) main = seq;
+        if (!main && !inter.length) return { steps: [], auto: false, hiddenInit: {} };
+        var stepPars = main ? kids(kid(main, NS_P, 'childTnLst'), NS_P, 'par') : [];
         var steps = [], auto = false, firstSeen = {}, hiddenInit = {};
         stepPars.forEach(function (sp, si) {
             var outer = kid(sp, NS_P, 'cTn');
@@ -1460,7 +1462,15 @@
             });
             if (effects.length) steps.push({ effects: effects });
         });
-        return { steps: steps, auto: auto && steps.length > 0, hiddenInit: hiddenInit };
+        var triggers = {};   // trigger: chuỗi hiệu ứng chỉ chạy khi bấm vào một hình
+        if (!seq) inter.forEach(function (c) {
+            var t = desc(c, 'cond').filter(function (x) { return x.getAttribute('evt') === 'onClick' && desc(x, 'spTgt').length; })[0];
+            if (!t) return;
+            var sub = parseTiming(root, c), id = desc(t, 'spTgt')[0].getAttribute('spid');
+            triggers[id] = (triggers[id] || []).concat(sub.steps);
+            Object.keys(sub.hiddenInit).forEach(function (k) { if (!(k in firstSeen)) hiddenInit[k] = sub.hiddenInit[k]; });
+        });
+        return { steps: steps, auto: auto && steps.length > 0, hiddenInit: hiddenInit, triggers: triggers };
     }
 
     // ------------------------------------------------------------
@@ -3590,7 +3600,40 @@
             targetEls({ spid: h.spid, para: h.para }, spMap).forEach(function (el) { el.style.visibility = 'hidden'; });
         });
         for (var i = 0; i < k; i++) this._applyEnd(tm.steps[i], rs, W2(this));
+        this._bindTriggers(rs, tm);
+        attachMedia(this.deck, slide, spMap);
     };
+    Player.prototype._bindTriggers = function (rs, tm) {
+        var self = this;
+        Object.keys(tm.triggers || {}).forEach(function (id) {
+            var el = rs.spMap[id], list = tm.triggers[id], n = 0;
+            if (!el || !list.length) return;
+            el.style.cursor = 'pointer'; el.style.pointerEvents = 'auto';
+            el.onclick = function (ev) {
+                ev.stopPropagation();
+                if (self.busy && self._stepDone) self._stepDone();
+                self._playStep(list[n++ % list.length], rs, function () { });
+            };
+        });
+    };
+    /** Video / âm thanh NHÚNG trong file: đặt trình phát ngay trên hình đại diện. */
+    function attachMedia(deck, slide, spMap) {
+        var MIME = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', ogv: 'video/ogg', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', ogg: 'audio/ogg' };
+        desc(slide.root, 'pic').forEach(function (pic) {
+            var f = desc(pic, 'videoFile')[0] || desc(pic, 'audioFile')[0], c = desc(pic, 'cNvPr')[0];
+            if (!f || !c) return;
+            var el = spMap[c.getAttribute('id')], m = desc(pic, 'media')[0];
+            var rel = slide.rels[(m && m.getAttributeNS(NS_R, 'embed')) || f.getAttributeNS(NS_R, 'link')];
+            var file = rel && deck.raw.file(rel.target), mime = rel && MIME[rel.target.split('.').pop().toLowerCase()];
+            if (!el || !file || !mime || el.querySelector('video,audio')) return;
+            var video = mime.indexOf('video') === 0, v = document.createElement(video ? 'video' : 'audio');
+            v.controls = true; v.preload = 'metadata';
+            v.style.cssText = 'position:absolute;left:0;bottom:0;width:100%;z-index:5;' + (video ? 'height:100%;background:#000' : 'min-width:220px');
+            v.onclick = function (e) { e.stopPropagation(); };
+            el.style.pointerEvents = 'auto'; el.appendChild(v);
+            file.async('arraybuffer').then(function (b) { v.src = URL.createObjectURL(new Blob([b], { type: mime })); });
+        });
+    }
     function W2(p) { return { W: p.deck.width, H: p.deck.height }; }
 
     Player.prototype._applyEnd = function (step, rs, WH) {
@@ -3657,6 +3700,7 @@
     };
 
     Player.prototype.show = function (index, opts) {
+        if (typeof document !== 'undefined') Array.prototype.forEach.call(document.querySelectorAll('.pp-container video, .pp-container audio'), function (m) { m.pause(); });
         opts = opts || {};
         var self = this, deck = this.deck;
         index = Math.max(0, Math.min(deck.slides.length - 1, index));
