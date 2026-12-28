@@ -1551,6 +1551,7 @@
         for (var c = n.firstElementChild; c; c = c.nextElementSibling) {
             if (c.localName === 'solidFill') into.fill = c;
             else if (c.localName === 'latin') into.font = c.getAttribute('typeface');
+            else if (c.localName === 'sym') into.sym = c.getAttribute('typeface');
             else if (c.localName === 'highlight') into.highlight = c;
         }
         return into;
@@ -1736,6 +1737,8 @@
                 var t = (path(r, 'a:t') || {}).textContent || '';
                 if (r.localName === 'fld' && /slidenum/i.test(r.getAttribute('type') || '')) t = String(self.slide.number);
                 span.style.whiteSpace = 'pre-wrap';
+                var rawT = t;
+                t = symbolText(rp.font, rp.sym, t);              // [BỔ SUNG] ∈ ∪ ∩ σ ∏ ≤ ≥ …
                 if (t.indexOf('\t') >= 0) {                        // ★ ký tự Tab: thay bằng khoảng trống co giãn tới tab stop kế tiếp
                     t.split('\t').forEach(function (part, pidx) {
                         if (pidx > 0) { var tabEl = document.createElement('span'); tabEl.className = 'pp-tab'; tabEl.style.display = 'inline-block'; tabEl.style.width = '0'; tabEl.style.whiteSpace = 'pre'; span.appendChild(tabEl); div.__hasTab = true; }
@@ -1743,6 +1746,7 @@
                     });
                 } else span.textContent = t;
                 runStyle(span, rp);
+                if (t !== rawT) span.style.fontFamily = '"Cambria Math", "Segoe UI Symbol", "Noto Sans Math", "Noto Sans Symbols2", "DejaVu Sans", "Times New Roman", serif';
                 var hl = kid(kid(r, NS_A, 'rPr'), NS_A, 'hlinkClick');
                 if (hl) {                                           // ★ chữ có liên kết ngoài: bấm mở tab mới
                     var hrel = self.slideRels && self.slideRels[hl.getAttributeNS(NS_R, 'id')];
@@ -1759,6 +1763,8 @@
                 mergeRPr(rp2, kid(p, NS_A, 'endParaRPr'));
                 var sp = document.createElement('span'); sp.innerHTML = '&nbsp;'; runStyle(sp, rp2); if (exactLs) { ds.fontFamily = sp.style.fontFamily; ds.fontSize = sp.style.fontSize; } div.appendChild(sp);
             }
+            // [BỔ SUNG] Nới 3px bề rộng cho đoạn canh trái: tránh từ cuối bị rớt dòng do sai số đo chữ (làm hình ⋈ đặt rời bị lệch khỏi chữ)
+            if (ds.textAlign === 'left' && !parseFloat(ds.marginRight)) ds.marginRight = '-3px';
             wrap.appendChild(div);
         });
         return wrap;
@@ -1785,6 +1791,28 @@
         if (code >= 0xF000 && code <= 0xF0FF) ch = String.fromCharCode(code - 0xF000);   // PowerPoint hay lưu ký hiệu ở vùng riêng U+F0xx
         var map = SYMBOL_BULLETS[key] || {};
         return map[ch] || (ch && ch.charCodeAt(0) > 0x2000 ? ch : '\u2022');
+    }
+
+    // [BỔ SUNG] Chữ trong đoạn văn dùng font ký hiệu (Symbol, Wingdings, Webdings) → đổi sang Unicode để hiện đúng khi máy không có font.
+    // Bảng mã font Symbol đầy đủ: 0x20–0x7E và 0xA0–0xFE.
+    var SYMBOL_LOW = ' !∀#∃%&∋()∗+,−./0123456789:;<=>?≅ΑΒΧΔΕΦΓΗΙϑΚΛΜΝΟΠΘΡΣΤΥςΩΞΨΖ[∴]⊥_‾αβχδεφγηιϕκλμνοπθρστυϖωξψζ{|}∼';
+    var SYMBOL_HIGH = '€ϒ′≤⁄∞ƒ♣♦♥♠↔←↑→↓°±″≥×∝∂•÷≠≡≈…⏐⎯↵ℵℑℜ℘⊗⊕∅∩∪⊃⊇⊄⊂⊆∈∉∠∇®©™∏√⋅¬∧∨⇔⇐⇑⇒⇓◊⟨®©™∑⎛⎜⎝⎡⎢⎣⎧⎨⎩⎪ ⟩∫⌠⎮⌡⎞⎟⎠⎤⎥⎦⎫⎬⎭';
+    function symbolText(font, symFont, text) {
+        var isSym = /^(symbol|wingdings( ?[23])?|webdings)$/i;
+        var main = isSym.test(font || '') ? font : null, sym = isSym.test(symFont || '') ? symFont : null;
+        if (!main && !sym) return text;
+        return text.replace(/[\s\S]/g, function (ch) {
+            var code = ch.charCodeAt(0), pua = code >= 0xF020 && code <= 0xF0FF;
+            var face = pua ? (sym || main) : main;            // a:sym chỉ áp cho ký tự vùng riêng U+F0xx
+            if (!face) return ch;
+            var c = pua ? code - 0xF000 : code;
+            if (c <= 0x20 || c > 0xFF) return c === 0x20 ? ' ' : ch;
+            if (/^symbol$/i.test(face)) {
+                var u = c < 0x7F ? SYMBOL_LOW.charAt(c - 0x20) : (c >= 0xA0 && c <= 0xFE ? SYMBOL_HIGH.charAt(c - 0xA0) : '');
+                return u || ch;
+            }
+            return symbolBullet(face, ch) || ch;
+        });
     }
 
     // --- Hình học ---
@@ -1814,6 +1842,8 @@
             case 'flowChartManualOperation': return P([[0, 0], [1, 0], [0.8, 1], [0.2, 1]]);
             case 'flowChartMerge': return P([[0, 0], [1, 0], [0.5, 1]]);
             case 'flowChartExtract': return P([[0.5, 0], [1, 1], [0, 1]]);
+            // [BỔ SUNG] đồng hồ cát: xoay 90° thành ký hiệu kết nối ⋈
+            case 'flowChartCollate': return P([[0, 0], [1, 0], [0.5, 0.5], [1, 1], [0, 1], [0.5, 0.5]]);
             case 'flowChartTerminator': return null;
             default: return undefined;
         }
